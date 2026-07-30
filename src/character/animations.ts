@@ -1,0 +1,555 @@
+import { DEFAULT_DRAW_ORDER } from './skeleton';
+import type {
+  AnimationClip,
+  AnimationKeyframe,
+  BoneName,
+  CharacterAnimationName,
+  RigSlotName,
+  Transform2DDelta,
+} from './types';
+
+export const CHARACTER_ANIMATION_NAMES = [
+  'idle',
+  'walking',
+  'running',
+  'jumping',
+  'celebrating',
+  'dancing',
+  'sleeping',
+  'eatingBroccoli',
+  'transforming',
+  'waving',
+  'surprised',
+  'tired',
+  'wakingUp',
+  'happy',
+] as const satisfies readonly CharacterAnimationName[];
+
+type BoneDeltas = Readonly<Partial<Record<BoneName, Transform2DDelta>>>;
+
+function frame(progress: number, bones: BoneDeltas = {}): AnimationKeyframe {
+  return { progress, bones };
+}
+
+function moveSlotAfter(
+  order: readonly RigSlotName[],
+  slot: RigSlotName,
+  after: RigSlotName,
+): readonly RigSlotName[] {
+  const result = order.filter((candidate) => candidate !== slot);
+  const targetIndex = result.indexOf(after);
+  result.splice(targetIndex + 1, 0, slot);
+  return result;
+}
+
+const HAND_IN_FRONT_OF_FACE = moveSlotAfter(
+  DEFAULT_DRAW_ORDER,
+  'rightHandAccessory',
+  'glasses',
+);
+
+export const ANIMATION_CLIPS = {
+  idle: {
+    name: 'idle',
+    durationMs: 1_800,
+    loop: true,
+    keyframes: [
+      frame(0),
+      frame(0.25, {
+        root: { y: -2 },
+        chest: { rotation: 0.8, scaleX: 1.008, scaleY: 0.995 },
+        head: { rotation: -0.6 },
+        upperArmLeft: { rotation: 1 },
+        upperArmRight: { rotation: -1 },
+      }),
+      frame(0.5),
+      frame(0.75, {
+        root: { y: -1 },
+        chest: { rotation: -0.8, scaleX: 0.997, scaleY: 1.006 },
+        head: { rotation: 0.6 },
+        upperArmLeft: { rotation: -1 },
+        upperArmRight: { rotation: 1 },
+      }),
+      frame(1),
+    ],
+  },
+  walking: {
+    name: 'walking',
+    durationMs: 720,
+    loop: true,
+    keyframes: [
+      frame(0, {
+        root: { x: -1, rotation: -1.5 },
+        upperArmLeft: { rotation: 20 },
+        lowerArmLeft: { rotation: -7 },
+        upperArmRight: { rotation: -20 },
+        lowerArmRight: { rotation: 7 },
+        upperLegLeft: { rotation: -18 },
+        lowerLegLeft: { rotation: 12 },
+        upperLegRight: { rotation: 18 },
+        lowerLegRight: { rotation: -12 },
+      }),
+      frame(0.25, {
+        root: { y: -4 },
+        chest: { rotation: 1 },
+        lowerLegLeft: { rotation: 6 },
+        lowerLegRight: { rotation: 6 },
+      }),
+      frame(0.5, {
+        root: { x: 1, rotation: 1.5 },
+        upperArmLeft: { rotation: -20 },
+        lowerArmLeft: { rotation: 7 },
+        upperArmRight: { rotation: 20 },
+        lowerArmRight: { rotation: -7 },
+        upperLegLeft: { rotation: 18 },
+        lowerLegLeft: { rotation: -12 },
+        upperLegRight: { rotation: -18 },
+        lowerLegRight: { rotation: 12 },
+      }),
+      frame(0.75, {
+        root: { y: -4 },
+        chest: { rotation: -1 },
+        lowerLegLeft: { rotation: 6 },
+        lowerLegRight: { rotation: 6 },
+      }),
+      frame(1, {
+        root: { x: -1, rotation: -1.5 },
+        upperArmLeft: { rotation: 20 },
+        lowerArmLeft: { rotation: -7 },
+        upperArmRight: { rotation: -20 },
+        lowerArmRight: { rotation: 7 },
+        upperLegLeft: { rotation: -18 },
+        lowerLegLeft: { rotation: 12 },
+        upperLegRight: { rotation: 18 },
+        lowerLegRight: { rotation: -12 },
+      }),
+    ],
+  },
+  running: {
+    name: 'running',
+    durationMs: 440,
+    loop: true,
+    keyframes: [
+      frame(0, {
+        root: { x: -2, y: -1, rotation: -3, scaleX: 1.02, scaleY: 0.98 },
+        torso: { rotation: 5 },
+        upperArmLeft: { rotation: 38 },
+        lowerArmLeft: { rotation: -22 },
+        upperArmRight: { rotation: -38 },
+        lowerArmRight: { rotation: 22 },
+        upperLegLeft: { rotation: -31 },
+        lowerLegLeft: { rotation: 28 },
+        upperLegRight: { rotation: 31 },
+        lowerLegRight: { rotation: -28 },
+      }),
+      frame(0.25, {
+        root: { y: -9, scaleX: 0.97, scaleY: 1.04 },
+        torso: { rotation: 5 },
+        lowerLegLeft: { rotation: 18 },
+        lowerLegRight: { rotation: 18 },
+      }),
+      frame(0.5, {
+        root: { x: 2, y: -1, rotation: 3, scaleX: 1.02, scaleY: 0.98 },
+        torso: { rotation: 5 },
+        upperArmLeft: { rotation: -38 },
+        lowerArmLeft: { rotation: 22 },
+        upperArmRight: { rotation: 38 },
+        lowerArmRight: { rotation: -22 },
+        upperLegLeft: { rotation: 31 },
+        lowerLegLeft: { rotation: -28 },
+        upperLegRight: { rotation: -31 },
+        lowerLegRight: { rotation: 28 },
+      }),
+      frame(0.75, {
+        root: { y: -8, scaleX: 0.98, scaleY: 1.03 },
+        torso: { rotation: 5 },
+        lowerLegLeft: { rotation: 18 },
+        lowerLegRight: { rotation: 18 },
+      }),
+      frame(1, {
+        root: { x: -2, y: -1, rotation: -3, scaleX: 1.02, scaleY: 0.98 },
+        torso: { rotation: 5 },
+        upperArmLeft: { rotation: 38 },
+        lowerArmLeft: { rotation: -22 },
+        upperArmRight: { rotation: -38 },
+        lowerArmRight: { rotation: 22 },
+        upperLegLeft: { rotation: -31 },
+        lowerLegLeft: { rotation: 28 },
+        upperLegRight: { rotation: 31 },
+        lowerLegRight: { rotation: -28 },
+      }),
+    ],
+  },
+  jumping: {
+    name: 'jumping',
+    durationMs: 900,
+    loop: false,
+    keyframes: [
+      frame(0),
+      frame(0.14, {
+        root: { y: 4, scaleX: 1.05, scaleY: 0.94 },
+        torso: { y: 3 },
+        upperLegLeft: { rotation: 13 },
+        upperLegRight: { rotation: -13 },
+        lowerLegLeft: { rotation: 28 },
+        lowerLegRight: { rotation: -28 },
+        upperArmLeft: { rotation: 18 },
+        upperArmRight: { rotation: -18 },
+      }),
+      frame(0.42, {
+        root: { y: -30, scaleX: 0.96, scaleY: 1.06 },
+        torso: { y: -2 },
+        upperArmLeft: { rotation: -58 },
+        upperArmRight: { rotation: 58 },
+        lowerArmLeft: { rotation: -18 },
+        lowerArmRight: { rotation: 18 },
+        upperLegLeft: { rotation: -10 },
+        upperLegRight: { rotation: 10 },
+        lowerLegLeft: { rotation: 32 },
+        lowerLegRight: { rotation: -32 },
+      }),
+      frame(0.6, {
+        root: { y: -34, scaleX: 0.97, scaleY: 1.04 },
+        upperArmLeft: { rotation: -64 },
+        upperArmRight: { rotation: 64 },
+        lowerLegLeft: { rotation: 36 },
+        lowerLegRight: { rotation: -36 },
+      }),
+      frame(0.88, {
+        root: { y: 3, scaleX: 1.06, scaleY: 0.93 },
+        upperLegLeft: { rotation: 10 },
+        upperLegRight: { rotation: -10 },
+        lowerLegLeft: { rotation: 24 },
+        lowerLegRight: { rotation: -24 },
+      }),
+      frame(1),
+    ],
+  },
+  celebrating: {
+    name: 'celebrating',
+    durationMs: 860,
+    loop: true,
+    keyframes: [
+      frame(0, {
+        upperArmLeft: { rotation: -48 },
+        upperArmRight: { rotation: 48 },
+        lowerArmLeft: { rotation: -18 },
+        lowerArmRight: { rotation: 18 },
+      }),
+      frame(0.25, {
+        root: { x: -2, y: -16, rotation: -4, scaleX: 0.95, scaleY: 1.08 },
+        upperArmLeft: { rotation: -72 },
+        upperArmRight: { rotation: 72 },
+        lowerArmLeft: { rotation: -25 },
+        lowerArmRight: { rotation: 25 },
+        upperLegLeft: { rotation: -8 },
+        upperLegRight: { rotation: 8 },
+      }),
+      frame(0.5, {
+        root: { scaleX: 1.06, scaleY: 0.95 },
+        upperArmLeft: { rotation: -48 },
+        upperArmRight: { rotation: 48 },
+        lowerArmLeft: { rotation: -18 },
+        lowerArmRight: { rotation: 18 },
+      }),
+      frame(0.75, {
+        root: { x: 2, y: -9, rotation: 4, scaleX: 0.97, scaleY: 1.04 },
+        upperArmLeft: { rotation: -68 },
+        upperArmRight: { rotation: 68 },
+        lowerArmLeft: { rotation: -24 },
+        lowerArmRight: { rotation: 24 },
+      }),
+      frame(1, {
+        upperArmLeft: { rotation: -48 },
+        upperArmRight: { rotation: 48 },
+        lowerArmLeft: { rotation: -18 },
+        lowerArmRight: { rotation: 18 },
+      }),
+    ],
+  },
+  dancing: {
+    name: 'dancing',
+    durationMs: 620,
+    loop: true,
+    keyframes: [
+      frame(0, {
+        root: { x: -4, rotation: -7 },
+        torso: { rotation: -5 },
+        head: { rotation: 8 },
+        upperArmLeft: { rotation: -54 },
+        lowerArmLeft: { rotation: 28 },
+        upperArmRight: { rotation: 24 },
+        lowerArmRight: { rotation: -18 },
+        upperLegLeft: { rotation: -14 },
+        upperLegRight: { rotation: 8 },
+      }),
+      frame(0.25, {
+        root: { y: -7, scaleX: 0.98, scaleY: 1.03 },
+        upperArmLeft: { rotation: -28 },
+        upperArmRight: { rotation: 28 },
+      }),
+      frame(0.5, {
+        root: { x: 4, rotation: 7 },
+        torso: { rotation: 5 },
+        head: { rotation: -8 },
+        upperArmLeft: { rotation: -24 },
+        lowerArmLeft: { rotation: 18 },
+        upperArmRight: { rotation: 54 },
+        lowerArmRight: { rotation: -28 },
+        upperLegLeft: { rotation: -8 },
+        upperLegRight: { rotation: 14 },
+      }),
+      frame(0.75, {
+        root: { y: -7, scaleX: 1.02, scaleY: 1.03 },
+        upperArmLeft: { rotation: -28 },
+        upperArmRight: { rotation: 28 },
+      }),
+      frame(1, {
+        root: { x: -4, rotation: -7 },
+        torso: { rotation: -5 },
+        head: { rotation: 8 },
+        upperArmLeft: { rotation: -54 },
+        lowerArmLeft: { rotation: 28 },
+        upperArmRight: { rotation: 24 },
+        lowerArmRight: { rotation: -18 },
+        upperLegLeft: { rotation: -14 },
+        upperLegRight: { rotation: 8 },
+      }),
+    ],
+  },
+  sleeping: {
+    name: 'sleeping',
+    durationMs: 2_400,
+    loop: true,
+    keyframes: [
+      frame(0, {
+        root: { y: 2, rotation: -4, scaleX: 1.02, scaleY: 0.98 },
+        torso: { rotation: -2 },
+        head: { rotation: -5 },
+        upperArmLeft: { rotation: 12 },
+        upperArmRight: { rotation: -12 },
+      }),
+      frame(0.5, {
+        root: { y: 4, rotation: -4.5, scaleX: 1.035, scaleY: 0.965 },
+        torso: { rotation: -2 },
+        chest: { scaleX: 1.018, scaleY: 0.985 },
+        head: { rotation: -4 },
+        upperArmLeft: { rotation: 12 },
+        upperArmRight: { rotation: -12 },
+      }),
+      frame(1, {
+        root: { y: 2, rotation: -4, scaleX: 1.02, scaleY: 0.98 },
+        torso: { rotation: -2 },
+        head: { rotation: -5 },
+        upperArmLeft: { rotation: 12 },
+        upperArmRight: { rotation: -12 },
+      }),
+    ],
+  },
+  eatingBroccoli: {
+    name: 'eatingBroccoli',
+    durationMs: 900,
+    loop: false,
+    keyframes: [
+      frame(0),
+      frame(0.28, {
+        torso: { rotation: 2 },
+        head: { x: 1, y: 1, rotation: 3 },
+        upperArmRight: { rotation: -62 },
+        lowerArmRight: { rotation: -74 },
+        handRight: { rotation: 12 },
+      }),
+      frame(0.55, {
+        root: { y: 2, scaleX: 1.03, scaleY: 0.98 },
+        head: { x: 2, y: 2, rotation: 4 },
+        upperArmRight: { rotation: -66 },
+        lowerArmRight: { rotation: -80 },
+        handRight: { rotation: 16 },
+      }),
+      frame(0.78, {
+        head: { rotation: -2 },
+        upperArmRight: { rotation: -35 },
+        lowerArmRight: { rotation: -38 },
+      }),
+      frame(1),
+    ],
+    drawOrderKeyframes: [
+      { progress: 0, slotOrder: DEFAULT_DRAW_ORDER },
+      { progress: 0.2, slotOrder: HAND_IN_FRONT_OF_FACE },
+      { progress: 0.82, slotOrder: DEFAULT_DRAW_ORDER },
+    ],
+  },
+  transforming: {
+    name: 'transforming',
+    durationMs: 980,
+    loop: false,
+    keyframes: [
+      frame(0),
+      frame(0.22, {
+        root: { y: -7, rotation: 5, scaleX: 0.88, scaleY: 1.1 },
+        upperArmLeft: { rotation: -22 },
+        upperArmRight: { rotation: 22 },
+      }),
+      frame(0.48, {
+        root: { y: -2, rotation: 0, scaleX: 1.12, scaleY: 0.92 },
+        torso: { rotation: -4 },
+        head: { rotation: 5 },
+        upperArmLeft: { rotation: -48 },
+        upperArmRight: { rotation: 48 },
+      }),
+      frame(0.72, {
+        root: { y: -8, rotation: -5, scaleX: 0.92, scaleY: 1.08 },
+        torso: { rotation: 4 },
+        head: { rotation: -5 },
+        upperArmLeft: { rotation: -28 },
+        upperArmRight: { rotation: 28 },
+      }),
+      frame(1),
+    ],
+  },
+  waving: {
+    name: 'waving',
+    durationMs: 900,
+    loop: true,
+    keyframes: [
+      frame(0, {
+        upperArmRight: { rotation: -72 },
+        lowerArmRight: { rotation: -36 },
+        handRight: { rotation: -18 },
+      }),
+      frame(0.25, {
+        root: { y: -2 },
+        head: { rotation: -2 },
+        upperArmRight: { rotation: -78 },
+        lowerArmRight: { rotation: -56 },
+        handRight: { rotation: -24 },
+      }),
+      frame(0.5, {
+        upperArmRight: { rotation: -72 },
+        lowerArmRight: { rotation: -28 },
+        handRight: { rotation: 14 },
+      }),
+      frame(0.75, {
+        root: { y: -2 },
+        head: { rotation: 2 },
+        upperArmRight: { rotation: -78 },
+        lowerArmRight: { rotation: -56 },
+        handRight: { rotation: -24 },
+      }),
+      frame(1, {
+        upperArmRight: { rotation: -72 },
+        lowerArmRight: { rotation: -36 },
+        handRight: { rotation: -18 },
+      }),
+    ],
+  },
+  surprised: {
+    name: 'surprised',
+    durationMs: 1_100,
+    loop: false,
+    keyframes: [
+      frame(0),
+      frame(0.18, {
+        root: { y: -5, scaleX: 1.04, scaleY: 1.04 },
+        head: { y: -2, scaleX: 1.06, scaleY: 1.06 },
+        upperArmLeft: { rotation: -18 },
+        upperArmRight: { rotation: 18 },
+      }),
+      frame(0.55, {
+        root: { y: -2, scaleX: 1.02, scaleY: 1.02 },
+        head: { y: -1, scaleX: 1.04, scaleY: 1.04 },
+        upperArmLeft: { rotation: -12 },
+        upperArmRight: { rotation: 12 },
+      }),
+      frame(1),
+    ],
+  },
+  tired: {
+    name: 'tired',
+    durationMs: 2_100,
+    loop: true,
+    keyframes: [
+      frame(0, {
+        root: { y: 3, rotation: 3, scaleX: 1.015, scaleY: 0.985 },
+        torso: { rotation: 4 },
+        chest: { y: 2 },
+        head: { y: 3, rotation: 5 },
+        upperArmLeft: { rotation: 8 },
+        upperArmRight: { rotation: -8 },
+      }),
+      frame(0.5, {
+        root: { y: 5, rotation: 2, scaleX: 1.025, scaleY: 0.975 },
+        torso: { rotation: 5 },
+        chest: { y: 3 },
+        head: { y: 4, rotation: 6 },
+        upperArmLeft: { rotation: 10 },
+        upperArmRight: { rotation: -10 },
+      }),
+      frame(1, {
+        root: { y: 3, rotation: 3, scaleX: 1.015, scaleY: 0.985 },
+        torso: { rotation: 4 },
+        chest: { y: 2 },
+        head: { y: 3, rotation: 5 },
+        upperArmLeft: { rotation: 8 },
+        upperArmRight: { rotation: -8 },
+      }),
+    ],
+  },
+  wakingUp: {
+    name: 'wakingUp',
+    durationMs: 1_200,
+    loop: false,
+    keyframes: [
+      frame(0, {
+        root: { y: 5, rotation: -3, scaleX: 1.04, scaleY: 0.96 },
+        torso: { rotation: -2 },
+        head: { y: 3, rotation: -5 },
+      }),
+      frame(0.3, {
+        root: { y: 2, rotation: 1 },
+        head: { y: 1, rotation: 4 },
+        upperArmLeft: { rotation: -22 },
+        upperArmRight: { rotation: 22 },
+      }),
+      frame(0.58, {
+        root: { y: -4, rotation: -1, scaleX: 0.98, scaleY: 1.04 },
+        torso: { y: -2 },
+        head: { y: -2, rotation: -2 },
+        upperArmLeft: { rotation: -38 },
+        upperArmRight: { rotation: 38 },
+      }),
+      frame(0.82, {
+        root: { y: -1, scaleX: 1.01, scaleY: 0.99 },
+        upperArmLeft: { rotation: -12 },
+        upperArmRight: { rotation: 12 },
+      }),
+      frame(1),
+    ],
+  },
+  happy: {
+    name: 'happy',
+    durationMs: 1_100,
+    loop: true,
+    keyframes: [
+      frame(0),
+      frame(0.25, {
+        root: { y: -5, rotation: -2, scaleX: 0.98, scaleY: 1.025 },
+        head: { rotation: 3 },
+        upperArmLeft: { rotation: -12 },
+        upperArmRight: { rotation: 12 },
+      }),
+      frame(0.5),
+      frame(0.75, {
+        root: { y: -3, rotation: 2, scaleX: 1.02, scaleY: 0.99 },
+        head: { rotation: -3 },
+        upperArmLeft: { rotation: -8 },
+        upperArmRight: { rotation: 8 },
+      }),
+      frame(1),
+    ],
+  },
+} as const satisfies Readonly<Record<CharacterAnimationName, AnimationClip>>;
+
+export function getAnimationClip(name: CharacterAnimationName): AnimationClip {
+  return ANIMATION_CLIPS[name];
+}

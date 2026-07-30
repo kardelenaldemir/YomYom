@@ -1,98 +1,50 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Redirect, router } from 'expo-router';
+import { StyleSheet, Text, View } from 'react-native';
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { AppHeader, Card, PrimaryButton, Screen, YomYomCharacter } from '@/components/yomyom';
+import { useAuthStore, useSettingsStore } from '@/stores';
+import { colors, spacing, typography } from '@/theme';
 
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
+export default function EntryRoute() {
+  const authHydrated = useAuthStore((state) => state.hasHydrated);
+  const settingsHydrated = useSettingsStore((state) => state.hasHydrated);
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const onboardingComplete = useSettingsStore((state) => state.hasCompletedOnboarding);
+
+  if (!authHydrated || !settingsHydrated) {
+    return <LoadingSplash />;
   }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
+  if (isAuthenticated && !onboardingComplete) return <Redirect href='/welcome' />;
+  if (isAuthenticated) return <Redirect href='/(tabs)' />;
+
   return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
+    <Screen>
+      <View style={styles.hero}>
+        <Text style={styles.brand}>YomYom</Text>
+        <YomYomCharacter level={1} state='waving' size={230} />
+        <AppHeader align='center' eyebrow='Her adım bir gelişim' title='Yürüdükçe canlanan yol arkadaşın' subtitle='Gerçek adımlarını takip et, brokoli kazan ve YomYom’un enerjisini birlikte büyüt.' />
+      </View>
+      <Card variant='tinted' padding='compact'>
+        <Text style={styles.promise}>Kilo değil hareket · baskı değil süreklilik · görev listesi değil gerçek yürüyüş</Text>
+      </Card>
+      <View style={styles.actions}>
+        <PrimaryButton label='Hesap oluştur' onPress={() => router.push('/register')} size='large' />
+        <PrimaryButton label='Giriş yap' onPress={() => router.push('/login')} variant='ghost' />
+      </View>
+    </Screen>
   );
 }
 
-export default function HomeScreen() {
+function LoadingSplash() {
   return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
-
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
-
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
-          />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
-
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
+    <Screen><View style={styles.loading}><YomYomCharacter state='walking' size={160} /><Text style={styles.brand}>YomYom</Text></View></Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'center',
-    flexDirection: 'row',
-  },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
-  },
-  heroSection: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
-  },
-  title: {
-    textAlign: 'center',
-  },
-  code: {
-    textTransform: 'uppercase',
-  },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
-  },
+  hero: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md },
+  brand: { ...typography.display, color: colors.broccoliDark },
+  promise: { ...typography.caption, color: colors.broccoliDark, textAlign: 'center' },
+  actions: { gap: spacing.md, paddingTop: spacing.xl, paddingBottom: spacing.lg },
+  loading: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.lg },
 });

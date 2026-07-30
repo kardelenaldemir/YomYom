@@ -1,36 +1,64 @@
 {
   "expo": {
-    "name": "yomyom",
+    "name": "YomYom",
     "slug": "yomyom",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/icon.png",
+    "icon": "./assets/images/yomyom-icon.png",
     "scheme": "yomyom",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "icon": "./assets/images/yomyom-icon.png",
+      "bundleIdentifier": "com.yomyom.app",
+      "buildNumber": "1",
+      "config": {
+        "usesNonExemptEncryption": false
+      }
     },
     "android": {
+      "package": "com.yomyom.app",
+      "versionCode": 1,
+      "permissions": [
+        "android.permission.ACTIVITY_RECOGNITION"
+      ],
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "backgroundImage": "./assets/images/android-icon-background.png",
-        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+        "backgroundColor": "#FFF8E8",
+        "foregroundImage": "./assets/images/yomyom-icon.png"
       },
       "predictiveBackGestureEnabled": false
     },
     "web": {
       "output": "static",
-      "favicon": "./assets/images/favicon.png"
+      "favicon": "./assets/images/yomyom-icon.png"
     },
     "plugins": [
       "expo-router",
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
-          "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "backgroundColor": "#FFF8E8",
+          "image": "./assets/images/yomyom-icon.png",
+          "imageWidth": 180
+        }
+      ],
+      [
+        "expo-sensors",
+        {
+          "motionPermission": "YomYom\u2019un seninle birlikte geli\u015Febilmesi i\u00E7in g\u00FCnl\u00FCk ad\u0131m say\u0131na eri\u015Fmemiz gerekiyor."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#208AEF",
+          "defaultChannel": "step-goal-reminders",
+          "enableBackgroundRemoteNotifications": false
+        }
+      ],
+      [
+        "expo-secure-store",
+        {
+          "configureAndroidBackup": true
         }
       ]
     ],

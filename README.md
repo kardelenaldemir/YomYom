@@ -1,56 +1,82 @@
-# Welcome to your Expo app 👋
+# YomYom
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+YomYom, gerçek adım verisini sevimli bir karakter gelişimi ve oyun içi ödüllerle birleştiren Expo/React Native yürüyüş uygulamasıdır. Genel alışkanlık listesi içermez; bütün ana mekanikler kullanıcının güvenilir hareket/sağlık kaynağından gelen adımlarına bağlıdır.
 
-## Get started
+## Ürün kapsamı
 
-1. Install dependencies
+- Gerçek adım izni, sensör uygunluğu ve canlı ön plan takibi
+- 2.000–10.000 veya özel günlük adım hedefi
+- Gün kapanışında çalışan, −7 ile +7 arasında 15 aşamalı YomYom beden gelişimi
+- Bedene bağlı 15 varyantlı katmanlı kıyafet sistemi ve 13 animasyon durumu
+- Her 500 adım, hedef eşikleri ve seriler için idempotent brokoli ödülleri
+- Kostüm mağazası; satın almadan prova, döndürme/yakınlaştırma, uyumluluk kuralları ve kombin kaydetme
+- Günlük/haftalık istatistikler, hedef takvimi ve başarımlar
+- Destekleyici yerel bildirimler ve sessiz saat tercihleri
+- AsyncStorage ile kalıcı/offline oyun verisi ve SecureStore oturum adaptörü
+- Türkçe odaklı onboarding, profil, gizlilik ve hesap silme akışları
 
-   ```bash
-   npm install
-   ```
+## Teknoloji
 
-2. Start the app
+- Expo SDK 57, React Native 0.86, React 19.2
+- Expo Router
+- TypeScript strict
+- Zustand persist
+- Expo Sensors Pedometer
+- Expo Notifications ve SecureStore
+- Vitest
 
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Çalıştırma
 
 ```bash
-npm run reset-project
+npm install
+npm start
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+Expo arayüzünde Android için `a`, web için `w` kullanılabilir. iOS yerel derlemesi macOS/Xcode gerektirir.
 
-### Other setup steps
+Geliştirme modunda ana ekrandaki `+500 adım` düğmesi gerçek ödül motoruna mock bir kümülatif adım okuması gönderir. Böylece emülatörde brokoli, hedef bonusu, kondisyon puanı ve karakter tepkileri sensör gerektirmeden denenebilir. Bu kontrol production derlemelerinde görünmez.
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+Gardırop ekranındaki beden önizleme düğmeleri kayıtlı karakteri değiştirmeden 15 beden aşamasının ve kıyafet varyantlarının tamamını gösterir. Satın alınmamış ürünler denenebilir fakat kombinasyona kaydedilemez.
 
-## Learn more
+Kalite kontrolleri:
 
-To learn more about developing your project with Expo, look at the following resources:
+```bash
+npm run typecheck
+npm run lint
+npm test
+npm run export:web
+npx expo-doctor
+```
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+## Native derleme
 
-## Join the community
+`app.json` içinde Android `ACTIVITY_RECOGNITION`, iOS Motion açıklaması, bildirim kanalı ve `com.yomyom.app` kimlikleri yapılandırılmıştır. Production Android AAB:
 
-Join our community of developers creating universal apps.
+```bash
+eas build --platform android --profile production
+```
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+İlk EAS çalıştırmasında Expo projesi, imzalama anahtarı ve mağaza kimliklerinin gerçek hesapta ayrıca doğrulanması gerekir.
+
+## Adım verisi davranışı
+
+- iOS: Core Motion gün toplamı ve en fazla son yedi günlük geçmiş okunur.
+- Android: Expo Pedometer ön planda canlı veri verir. Uygulama kapalıyken tam gün/geçmiş verisi için `HealthConnectStepAdapter` arayüzüne gerçek bir native Health Connect paketi bağlanmalıdır.
+- Adımlar elle düzenlenemez. Düşük/eski sensör yanıtları toplamı geriye çekmez.
+- Ödüller kullanıcı, tarih, aralık ve bonus anahtarıyla tekilleştirilir; aynı adımlar ikinci kez ödüllendirilmez.
+- Kapanan her gün `kullanıcı:tarih` anahtarıyla en fazla bir kez beden ilerlemesine işlenir. Hedefin tam %100'ü başarıdır; %99 başarısız sayılır. Güvenilir veri yoksa gün `unknown` kaydedilir ve beden değişmez.
+- Yeni kullanıcı aşama `0` ile başlar. Başarılı gün `+1`, kaçırılan gün `−1` uygular; değer her zaman `−7...+7` aralığında tutulur.
+
+Ayrıntılı fiziksel cihaz ve platform notları [docs/NATIVE_SETUP.md](docs/NATIVE_SETUP.md) içindedir.
+Karakter modeli, gün kapanışı, katman sırası ve Firebase adaptörü [docs/CHARACTER_SYSTEM.md](docs/CHARACTER_SYSTEM.md) içinde açıklanmıştır.
+
+## Mimari
+
+- `src/app`: Expo Router ekranları
+- `src/components/yomyom`: ortak tasarım sistemi ve kod-native karakter
+- `src/domain`: saf adım, ödül, seri, gelişim ve istatistik motorları
+- `src/stores`: kalıcı Zustand store'ları
+- `src/services`: sensör, bildirim, ağ ve güvenli oturum adaptörleri
+- `tests`: kritik oyun kuralları testleri
+
+Backend kullanılacaksa `setAuthProvider`, `setOfflineStepSyncHandler` ve Android için `setHealthConnectStepAdapter` üzerinden dış servisler bağlanır. Varsayılan geliştirme profili yerel/offline çalışır.
