@@ -37,6 +37,7 @@ export const knownErrorEnglish: Record<string, string> = {
   'Devam etmeden önce e-postana gelen bağlantıyla hesabını onayla.': 'Confirm your account using the link in your email before continuing.',
   'Bu e-posta adresiyle zaten bir hesap var.': 'An account already exists with this email address.',
   'Hesap silinemedi. Bağlantını kontrol edip tekrar dene.': 'Could not delete the account. Check your connection and try again.',
+  'Geçmiş adımlar okunamadı.': 'Step history could not be read.',
   'Hesabın oluşturuldu. Devam etmeden önce e-postana gelen bağlantıyla hesabını onayla.': 'Your account was created. Confirm it using the link in your email before continuing.',
   'Bu e-posta adresiyle zaten bir hesap var. Giriş yapmayı ya da şifreni sıfırlamayı dene.': 'An account already exists with this email address. Try logging in or resetting your password.',
 };

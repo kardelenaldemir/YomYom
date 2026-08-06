@@ -10,7 +10,12 @@ import {
   applyCumulativeStepReading,
   createEmptyDailyStepRecord,
 } from '../src/domain/steps';
+import {
+  calculateWalkingStatistics,
+  isTrustedStepRecord,
+} from '../src/domain/statistics';
 import { calculateStepStreak } from '../src/domain/streaks';
+import { formatDistance } from '../src/utils/format';
 
 describe('adım ilerlemesi', () => {
   it('hedef yüzdesini ve kalan adımı hesaplar', () => {
@@ -25,6 +30,39 @@ describe('adım ilerlemesi', () => {
   it('mesafe ve aktif süre tahmini üretir', () => {
     expect(estimateDistanceKilometers(2_000)).toBe(1.5);
     expect(estimateActiveMinutes(2_000)).toBe(20);
+    expect(formatDistance(0.75)).toBe('750 m');
+    expect(formatDistance(1.5)).toBe('1,5 km');
+  });
+
+  it('istatistiklerde yalnız güvenilir kayıtları seçip seçili dönemi hesaplar', () => {
+    const trusted = {
+      ...createEmptyDailyStepRecord(
+        'user-1',
+        '2026-08-01',
+        4_000,
+        '2026-08-01T20:00:00.000Z',
+      ),
+      stepCount: 4_000,
+      distance: 3,
+      source: 'healthConnect' as const,
+      lastSyncedAt: '2026-08-01T20:00:00.000Z',
+    };
+    const missing = createEmptyDailyStepRecord(
+      'user-1',
+      '2026-08-02',
+      4_000,
+      '2026-08-02T20:00:00.000Z',
+    );
+
+    expect(isTrustedStepRecord(trusted)).toBe(true);
+    expect(isTrustedStepRecord(missing)).toBe(false);
+    expect(calculateWalkingStatistics([trusted])).toMatchObject({
+      totalSteps: 4_000,
+      averageSteps: 4_000,
+      highestDailySteps: 4_000,
+      totalDistance: 3,
+      completedGoalCount: 1,
+    });
   });
 
   it('eski sensör okumalarının adım sayısını azaltmasına izin vermez', () => {

@@ -526,6 +526,7 @@ export const useStepStore = create<StepStore>()(
         })),
       getHistoricalSteps: async (startDate, endDate) => {
         const state = get();
+        const requestedUserId = state.userId;
         const localRecords = [...state.history, state.today].filter(
           (record) => between(record.date, startDate, endDate),
         );
@@ -542,15 +543,22 @@ export const useStepStore = create<StepStore>()(
         try {
           const readings = await provider.readHistory(startDate, endDate);
           const now = new Date().toISOString();
+          const latest = get();
+          if (latest.userId !== requestedUserId) {
+            return [...latest.history, latest.today]
+              .filter((record) => between(record.date, startDate, endDate))
+              .sort((left, right) => left.date.localeCompare(right.date));
+          }
+          const existingRecords = [...latest.history, latest.today];
           const imported = readings.map((reading) => {
             const current =
-              [...state.history, state.today].find(
+              existingRecords.find(
                 (record) => record.date === reading.date,
               ) ??
               createEmptyDailyStepRecord(
-                state.userId,
+                latest.userId,
                 reading.date,
-                state.today.goal,
+                latest.today.goal,
                 now,
               );
             return applyCumulativeStepReading({
@@ -560,18 +568,18 @@ export const useStepStore = create<StepStore>()(
             }).record;
           });
           const merged = mergeDailyStepRecords(
-            [...state.history, state.today],
+            existingRecords,
             imported,
           );
-          const currentDate = state.today.date;
+          const currentDate = latest.today.date;
           const today =
             merged.find((record) => record.date === currentDate) ??
-            state.today;
+            latest.today;
           const history = merged.filter(
             (record) => record.date !== currentDate,
           );
           const streak = calculateStepStreak(
-            state.userId,
+            latest.userId,
             merged,
             currentDate,
             now,
@@ -579,9 +587,15 @@ export const useStepStore = create<StepStore>()(
           const mascotProgress = advanceMascotProgress(
             history,
             currentDate,
-            state.mascotProgress,
+            latest.mascotProgress,
           );
-          set({ today, history, streak, mascotProgress });
+          set({
+            today,
+            history,
+            streak,
+            mascotProgress,
+            syncError: null,
+          });
           return merged
             .filter((record) =>
               between(record.date, startDate, endDate),

@@ -11,6 +11,10 @@ export interface WalkingStatistics {
   completeWeekCount: number;
 }
 
+export function isTrustedStepRecord(record: DailyStepRecord): boolean {
+  return record.source !== 'unknown' && record.lastSyncedAt !== null;
+}
+
 export function calculateWalkingStatistics(
   records: readonly DailyStepRecord[],
 ): WalkingStatistics {

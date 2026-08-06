@@ -56,12 +56,15 @@ export function useI18n() {
       new Intl.NumberFormat(locale).format(Math.max(0, Math.round(value))),
     formatPercent: (value: number) =>
       language === 'en' ? `${Math.round(value)}%` : `%${Math.round(value)}`,
-    formatDistance: (meters: number) => {
-      if (meters < 1_000) return `${Math.round(meters)} m`;
+    formatDistance: (kilometers: number) => {
+      const safeKilometers = Math.max(0, kilometers);
+      if (safeKilometers < 1) {
+        return `${Math.round(safeKilometers * 1_000)} m`;
+      }
       const value = new Intl.NumberFormat(locale, {
         minimumFractionDigits: 1,
         maximumFractionDigits: 1,
-      }).format(meters / 1_000);
+      }).format(safeKilometers);
       return `${value} km`;
     },
     formatMinutes: (minutes: number) => {

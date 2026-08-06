@@ -1,9 +1,12 @@
 export const formatNumber = (value: number, locale = 'tr-TR') =>
   new Intl.NumberFormat(locale).format(Math.max(0, Math.round(value)));
 
-export const formatDistance = (meters: number) => {
-  if (meters < 1_000) return `${Math.round(meters)} m`;
-  return `${(meters / 1_000).toFixed(1).replace('.', ',')} km`;
+export const formatDistance = (kilometers: number) => {
+  const safeKilometers = Math.max(0, kilometers);
+  if (safeKilometers < 1) {
+    return `${Math.round(safeKilometers * 1_000)} m`;
+  }
+  return `${safeKilometers.toFixed(1).replace('.', ',')} km`;
 };
 
 export const formatMinutes = (minutes: number) => {
