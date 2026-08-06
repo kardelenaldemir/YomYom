@@ -9,7 +9,7 @@ export const appTranslations: Record<string, string> = {
   '{count} steps left to reach your goal.': 'Hedefine {count} adım kaldı.',
   'You can start today with a short walk.': 'Bugün kısa bir yürüyüşle başlayabilirsin.',
   'YomYom movement level: {level} of 7': 'YomYom hareket formu: 7 aşamadan {level}',
-  'Movement level over the last 7 days · {level}/7': 'Son 7 günlük hareket formu · {level}/7',
+  'Movement form from the last 14 valid days · {level}/7 · Best: {best}': 'Son 14 geçerli günün hareket formu · {level}/7 · En iyi: {best}',
   'Goal: {count} steps': 'Hedef: {count} adım',
   '{count} more steps': '{count} adım daha',
   'Goal complete!': 'Hedef tamam!',

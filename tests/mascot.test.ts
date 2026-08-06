@@ -1,11 +1,17 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  MASCOT_ACTIVITY_WINDOW_DAYS,
   MASCOT_STAGE_IDS,
+  advanceMascotProgress,
+  calculateMascotActivityPoints,
   calculateMascotActivityScore,
+  createInitialMascotProgress,
+  mascotStageForActivityPoints,
   mascotStageForFitnessLevel,
   mascotStageForRecentActivity,
   type MascotActivityDay,
+  type MascotProgress,
 } from '../src/domain/mascot';
 
 function activityDay(
@@ -23,7 +29,7 @@ function activityDay(
   };
 }
 
-const closedWeek = [
+const closedFortnight = [
   '2026-08-01',
   '2026-08-02',
   '2026-08-03',
@@ -31,10 +37,18 @@ const closedWeek = [
   '2026-08-05',
   '2026-08-06',
   '2026-08-07',
+  '2026-08-08',
+  '2026-08-09',
+  '2026-08-10',
+  '2026-08-11',
+  '2026-08-12',
+  '2026-08-13',
+  '2026-08-14',
 ];
 
 describe('brokoli maskot hareket formları', () => {
-  it('yedi sıralı form tanımlar', () => {
+  it('14 günlük pencerede yedi sıralı form tanımlar', () => {
+    expect(MASCOT_ACTIVITY_WINDOW_DAYS).toBe(14);
     expect(MASCOT_STAGE_IDS).toEqual([
       'very-plump',
       'plump',
@@ -46,36 +60,49 @@ describe('brokoli maskot hareket formları', () => {
     ]);
   });
 
-  it('geçmiş veri yoksa (yeni hesap) en zayıf formdan başlar', () => {
-    expect(mascotStageForRecentActivity([], '2026-08-08')).toMatchObject({
+  it('yeni hesabı en zayıf formdan başlatır', () => {
+    expect(mascotStageForRecentActivity([], '2026-08-15')).toMatchObject({
       id: 'very-plump',
       level: 1,
     });
   });
 
-  it('son yedi kapalı günün hareketine göre en düşük ve en yüksek formları seçer', () => {
-    const quietWeek = closedWeek.map((date) => activityDay(date, 0));
-    const activeWeek = closedWeek.map((date) => activityDay(date, 1));
+  it('tek tamamlanan hedefi bir puan sayar ve doğrudan fit yapmaz', () => {
+    const history = [activityDay('2026-08-14', 1)];
 
-    expect(mascotStageForRecentActivity(quietWeek, '2026-08-08').id).toBe(
-      'very-plump',
+    expect(calculateMascotActivityPoints(history, '2026-08-15')).toBe(1);
+    expect(calculateMascotActivityScore(history, '2026-08-15')).toBeCloseTo(
+      1 / 14,
     );
-    expect(mascotStageForRecentActivity(activeWeek, '2026-08-08').id).toBe(
-      'very-fit',
+    expect(mascotStageForRecentActivity(history, '2026-08-15').id).toBe(
+      'very-plump',
     );
   });
 
-  it('iki haftalık hedef başarısını üçüncü haftanın başına taşır', () => {
-    const activeFortnight = [
-      ...closedWeek,
-      '2026-08-08',
-      '2026-08-09',
-      '2026-08-10',
-      '2026-08-11',
-      '2026-08-12',
-      '2026-08-13',
-      '2026-08-14',
-    ].map((date) => activityDay(date, 1));
+  it('kısmi hedefleri oransal puana dönüştürür', () => {
+    const history = [
+      ...closedFortnight.slice(0, 4).map((date) => activityDay(date, 1)),
+      ...closedFortnight.slice(4, 8).map((date) => activityDay(date, 0.5)),
+    ];
+
+    expect(calculateMascotActivityPoints(history, '2026-08-15')).toBe(6);
+    expect(mascotStageForRecentActivity(history, '2026-08-15').id).toBe(
+      'balanced',
+    );
+  });
+
+  it('14 günlük puan eşiklerini doğru forma dönüştürür', () => {
+    expect(mascotStageForActivityPoints(0).id).toBe('very-plump');
+    expect(mascotStageForActivityPoints(2).id).toBe('plump');
+    expect(mascotStageForActivityPoints(4).id).toBe('soft');
+    expect(mascotStageForActivityPoints(6).id).toBe('balanced');
+    expect(mascotStageForActivityPoints(8).id).toBe('active');
+    expect(mascotStageForActivityPoints(10).id).toBe('fit');
+    expect(mascotStageForActivityPoints(13).id).toBe('very-fit');
+  });
+
+  it('iki haftalık hedef başarısını üçüncü haftaya taşır', () => {
+    const activeFortnight = closedFortnight.map((date) => activityDay(date, 1));
 
     expect(
       mascotStageForRecentActivity(activeFortnight, '2026-08-15'),
@@ -85,19 +112,78 @@ describe('brokoli maskot hareket formları', () => {
     });
   });
 
-  it('bugünü ve güvenilmeyen okumaları kullanıcı aleyhine saymaz', () => {
-    const ignoredDays = [
-      activityDay('2026-08-08', 0),
-      activityDay('2026-08-07', 0, {
+  it('bugünü ve güvenilmeyen okumaları dışlar, gerçek sıfır günü sayar', () => {
+    const history = [
+      activityDay('2026-08-15', 1),
+      activityDay('2026-08-14', 1, {
         source: 'unknown',
         lastSyncedAt: null,
       }),
+      activityDay('2026-08-13', 0),
     ];
 
-    expect(calculateMascotActivityScore(ignoredDays, '2026-08-08')).toBe(0.5);
-    expect(mascotStageForRecentActivity(ignoredDays, '2026-08-08').id).toBe(
-      'balanced',
+    expect(calculateMascotActivityPoints(history, '2026-08-15')).toBe(0);
+    expect(mascotStageForRecentActivity(history, '2026-08-15').id).toBe(
+      'very-plump',
     );
+  });
+
+  it('aynı gün yalnız bir kez ve gün başına en fazla bir kademe değişir', () => {
+    const activeFortnight = closedFortnight.map((date) => activityDay(date, 1));
+    const startingProgress: MascotProgress = {
+      ...createInitialMascotProgress(),
+      lastEvaluatedDate: '2026-08-14',
+    };
+
+    const first = advanceMascotProgress(
+      activeFortnight,
+      '2026-08-15',
+      startingProgress,
+    );
+    const duplicate = advanceMascotProgress(
+      activeFortnight,
+      '2026-08-15',
+      first,
+    );
+    const nextDay = advanceMascotProgress(
+      activeFortnight,
+      '2026-08-16',
+      duplicate,
+    );
+
+    expect(first.currentStageId).toBe('plump');
+    expect(duplicate).toEqual(first);
+    expect(nextDay.currentStageId).toBe('soft');
+    expect(nextDay.bestStageId).toBe('soft');
+  });
+
+  it('bir kaçırılan hedefte çok fit kalır, gerilerken en iyi formu korur', () => {
+    const oneMiss = closedFortnight.map((date, index) =>
+      activityDay(date, index === 0 ? 0 : 1),
+    );
+    const twoMisses = closedFortnight.map((date, index) =>
+      activityDay(date, index < 2 ? 0 : 1),
+    );
+    const veryFitProgress: MascotProgress = {
+      currentStageId: 'very-fit',
+      bestStageId: 'very-fit',
+      lastEvaluatedDate: '2026-08-14',
+    };
+
+    const graceDay = advanceMascotProgress(
+      oneMiss,
+      '2026-08-15',
+      veryFitProgress,
+    );
+    const declined = advanceMascotProgress(
+      twoMisses,
+      '2026-08-16',
+      graceDay,
+    );
+
+    expect(graceDay.currentStageId).toBe('very-fit');
+    expect(declined.currentStageId).toBe('fit');
+    expect(declined.bestStageId).toBe('very-fit');
   });
 
   it('fitnessLevel değerini güvenli biçimde 1-7 aralığına sınırlar', () => {

@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AppHeader, BroccoliMascot, Card, ProgressBar, Screen, SectionHeader, StatPill } from '@/components/yomyom';
-import { MASCOT_STAGES, mascotStageForRecentActivity } from '@/domain';
+import { MASCOT_STAGES, mascotStageForId } from '@/domain';
 import { useI18n } from '@/i18n';
 import { useStepStore } from '@/stores';
 import { radii, spacing, typography, useAppTheme, type AppColors } from '@/theme';
@@ -12,14 +12,16 @@ export default function HomeRoute() {
   const { locale, t, formatDistance, formatMinutes, formatNumber, formatPercent, mascotStageLabel } = useI18n();
   const styles = createStyles(colors);
   const today = useStepStore((state) => state.today);
-  const history = useStepStore((state) => state.history);
+  const mascotProgress = useStepStore((state) => state.mascotProgress);
   const streak = useStepStore((state) => state.streak.currentDaily);
   const longestStreak = useStepStore((state) => state.streak.longestDaily);
   const isSyncing = useStepStore((state) => state.isSyncing);
   const progress = today.goal > 0 ? today.stepCount / today.goal : 0;
   const remaining = Math.max(0, today.goal - today.stepCount);
-  const mascotStage = mascotStageForRecentActivity(history, today.date);
+  const mascotStage = mascotStageForId(mascotProgress.currentStageId);
+  const bestMascotStage = mascotStageForId(mascotProgress.bestStageId);
   const stageLabel = mascotStageLabel(mascotStage.id);
+  const bestStageLabel = mascotStageLabel(bestMascotStage.id);
   const messageForProgress = () => {
     if (today.stepCount >= today.goal) return t('Daily goal completed. You found a great rhythm!');
     if (today.stepCount >= today.goal / 2) return t('You’re halfway to today’s goal.');
@@ -76,7 +78,7 @@ export default function HomeRoute() {
               />
             ))}
           </View>
-          <Text style={styles.stageCaption}>{t('Movement level over the last 7 days · {level}/7', { level: mascotStage.level })}</Text>
+          <Text style={styles.stageCaption}>{t('Movement form from the last 14 valid days · {level}/7 · Best: {best}', { level: mascotStage.level, best: bestStageLabel })}</Text>
           <ProgressBar value={today.stepCount} max={today.goal} showPercentage size='large' />
           <View style={styles.goalRow}>
             <Text style={styles.stepGoal}>{t('Goal: {count} steps', { count: formatNumber(today.goal) })}</Text>

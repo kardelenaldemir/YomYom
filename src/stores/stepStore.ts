@@ -6,6 +6,13 @@ import {
   STORE_STORAGE_VERSION,
 } from '../config/game';
 import { toDateKey, startOfDeviceDay } from '../domain/date';
+import {
+  advanceMascotProgress,
+  createInitialMascotProgress,
+  mascotStageForRecentActivity,
+  normalizeMascotProgress,
+  type MascotProgress,
+} from '../domain/mascot';
 import type {
   AchievementMetrics,
   DailyStepRecord,
@@ -102,6 +109,7 @@ export interface StepStore {
   syncRecords: StepSyncRecord[];
   pendingSyncRecords: StepSyncRecord[];
   streak: StepStreak;
+  mascotProgress: MascotProgress;
   morningWalkDates: ISODateKey[];
   eveningWalkDates: ISODateKey[];
   timeZone: string;
@@ -121,6 +129,7 @@ export interface StepStore {
     syncedAt?: string,
   ) => StepSyncOutcome;
   hydrateForNewDay: (now?: Date) => DailyStepRecord;
+  evaluateMascotProgress: (date?: ISODateKey) => MascotProgress;
   setDailyGoal: (goal: number) => void;
   getHistoricalSteps: (
     startDate: ISODateKey,
@@ -131,6 +140,37 @@ export interface StepStore {
   clearSyncError: () => void;
   reset: (userId?: string, goal?: number) => void;
   setHasHydrated: (value: boolean) => void;
+}
+
+function mergeStepStoreState(
+  persistedState: unknown,
+  currentState: StepStore,
+): StepStore {
+  const persisted =
+    persistedState && typeof persistedState === 'object'
+      ? (persistedState as Partial<StepStore>)
+      : {};
+  const restored = { ...currentState, ...persisted };
+  const hasPersistedMascotProgress = Object.prototype.hasOwnProperty.call(
+    persisted,
+    'mascotProgress',
+  );
+  const currentDate = restored.today?.date ?? toDateKey();
+  const migratedStage = mascotStageForRecentActivity(
+    Array.isArray(restored.history) ? restored.history : [],
+    currentDate,
+  );
+
+  return {
+    ...restored,
+    mascotProgress: hasPersistedMascotProgress
+      ? normalizeMascotProgress(persisted.mascotProgress)
+      : {
+          currentStageId: migratedStage.id,
+          bestStageId: migratedStage.id,
+          lastEvaluatedDate: currentDate,
+        },
+  };
 }
 
 const initialUserId = 'anonymous';
@@ -155,6 +195,7 @@ export const useStepStore = create<StepStore>()(
       syncRecords: [],
       pendingSyncRecords: [],
       streak: initialStreak(initialUserId),
+      mascotProgress: createInitialMascotProgress(),
       morningWalkDates: [],
       eveningWalkDates: [],
       timeZone: timeZone(),
@@ -176,6 +217,7 @@ export const useStepStore = create<StepStore>()(
           syncRecords: [],
           pendingSyncRecords: [],
           streak: initialStreak(userId),
+          mascotProgress: createInitialMascotProgress(),
           morningWalkDates: [],
           eveningWalkDates: [],
           lastSyncAt: null,
@@ -424,6 +466,7 @@ export const useStepStore = create<StepStore>()(
         const state = get();
         const date = toDateKey(now, state.timeZone);
         if (date === state.today.date) {
+          get().evaluateMascotProgress(date);
           return state.today;
         }
 
@@ -449,8 +492,33 @@ export const useStepStore = create<StepStore>()(
           date,
           now.toISOString(),
         );
-        set({ today, history, streak });
+        const mascotProgress = advanceMascotProgress(
+          history,
+          date,
+          state.mascotProgress,
+        );
+        set({ today, history, streak, mascotProgress });
         return today;
+      },
+      evaluateMascotProgress: (date) => {
+        const state = get();
+        const currentDate =
+          date ?? toDateKey(new Date(), state.timeZone);
+        const mascotProgress = advanceMascotProgress(
+          state.history,
+          currentDate,
+          state.mascotProgress,
+        );
+        if (
+          mascotProgress.currentStageId !==
+            state.mascotProgress.currentStageId ||
+          mascotProgress.bestStageId !== state.mascotProgress.bestStageId ||
+          mascotProgress.lastEvaluatedDate !==
+            state.mascotProgress.lastEvaluatedDate
+        ) {
+          set({ mascotProgress });
+        }
+        return mascotProgress;
       },
       setDailyGoal: (goal) =>
         set((state) => ({
@@ -508,7 +576,12 @@ export const useStepStore = create<StepStore>()(
             currentDate,
             now,
           );
-          set({ today, history, streak });
+          const mascotProgress = advanceMascotProgress(
+            history,
+            currentDate,
+            state.mascotProgress,
+          );
+          set({ today, history, streak, mascotProgress });
           return merged
             .filter((record) =>
               between(record.date, startDate, endDate),
@@ -604,6 +677,7 @@ export const useStepStore = create<StepStore>()(
           syncRecords: [],
           pendingSyncRecords: [],
           streak: initialStreak(userId),
+          mascotProgress: createInitialMascotProgress(),
           morningWalkDates: [],
           eveningWalkDates: [],
         });
@@ -625,11 +699,16 @@ export const useStepStore = create<StepStore>()(
         syncRecords: state.syncRecords,
         pendingSyncRecords: state.pendingSyncRecords,
         streak: state.streak,
+        mascotProgress: state.mascotProgress,
         morningWalkDates: state.morningWalkDates,
         eveningWalkDates: state.eveningWalkDates,
         timeZone: state.timeZone,
       }),
-      onRehydrateStorage: () => (state) => state?.setHasHydrated(true),
+      merge: mergeStepStoreState,
+      onRehydrateStorage: () => (state) => {
+        state?.evaluateMascotProgress();
+        state?.setHasHydrated(true);
+      },
     },
   ),
 );
