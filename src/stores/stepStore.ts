@@ -81,43 +81,6 @@ function initialStreak(userId: string): StepStreak {
   };
 }
 
-/**
- * Her yeni uygulama oturumunu oyun ilerlemesi acisindan sifirdan baslatir.
- * Hesap, hedef, izin ve gonderilmeyi bekleyen senkron kayitlari korunur;
- * yalnizca ekranda gun/form ilerlemesini olusturan veriler temizlenir.
- */
-function createFreshLaunchState(
-  currentState: StepStore,
-  persistedState: unknown,
-): StepStore {
-  const persisted =
-    persistedState && typeof persistedState === 'object'
-      ? (persistedState as Partial<StepStore>)
-      : {};
-  const restored = { ...currentState, ...persisted };
-  const userId =
-    typeof restored.userId === 'string' && restored.userId
-      ? restored.userId
-      : initialUserId;
-  const zone =
-    typeof restored.timeZone === 'string' && restored.timeZone.trim()
-      ? restored.timeZone.trim()
-      : timeZone();
-  const date = toDateKey(new Date(), zone);
-  const goal = restored.today?.goal ?? DEFAULT_DAILY_STEP_GOAL;
-
-  return {
-    ...restored,
-    today: createEmptyDailyStepRecord(userId, date, goal),
-    history: [],
-    streak: initialStreak(userId),
-    morningWalkDates: [],
-    eveningWalkDates: [],
-    isSyncing: false,
-    syncError: null,
-  };
-}
-
 function between(
   value: string,
   start: ISODateKey,
@@ -666,8 +629,6 @@ export const useStepStore = create<StepStore>()(
         eveningWalkDates: state.eveningWalkDates,
         timeZone: state.timeZone,
       }),
-      merge: (persistedState, currentState) =>
-        createFreshLaunchState(currentState, persistedState),
       onRehydrateStorage: () => (state) => state?.setHasHydrated(true),
     },
   ),

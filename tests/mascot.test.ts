@@ -65,6 +65,26 @@ describe('brokoli maskot hareket formları', () => {
     );
   });
 
+  it('iki haftalık hedef başarısını üçüncü haftanın başına taşır', () => {
+    const activeFortnight = [
+      ...closedWeek,
+      '2026-08-08',
+      '2026-08-09',
+      '2026-08-10',
+      '2026-08-11',
+      '2026-08-12',
+      '2026-08-13',
+      '2026-08-14',
+    ].map((date) => activityDay(date, 1));
+
+    expect(
+      mascotStageForRecentActivity(activeFortnight, '2026-08-15'),
+    ).toMatchObject({
+      id: 'very-fit',
+      level: 7,
+    });
+  });
+
   it('bugünü ve güvenilmeyen okumaları kullanıcı aleyhine saymaz', () => {
     const ignoredDays = [
       activityDay('2026-08-08', 0),
