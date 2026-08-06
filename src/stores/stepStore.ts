@@ -18,15 +18,6 @@ import type {
   StepStreak,
   StepSyncRecord,
 } from '../domain/models';
-import {
-  calculateFitnessAward,
-  calculateRewardableSteps,
-  getCharacterAnimationForProgress,
-} from '../domain/progression';
-import {
-  calculateStepRewards,
-  calculateStreakRewardTransactions,
-} from '../domain/rewards';
 import { calculateWalkingStatistics } from '../domain/statistics';
 import {
   applyCumulativeStepReading,
@@ -37,8 +28,6 @@ import {
 import { calculateStepStreak } from '../domain/streaks';
 import { createStorageName, yomyomStorage } from './persist';
 import { useAchievementStore } from './achievementStore';
-import { useCharacterStore } from './characterStore';
-import { useRewardStore } from './rewardStore';
 
 export interface HistoricalStepReadResult extends StepReadResult {
   date: ISODateKey;
@@ -72,8 +61,6 @@ export function setOfflineStepSyncHandler(
 
 export interface StepSyncOutcome {
   record: DailyStepRecord;
-  broccoliAwarded: number;
-  fitnessPointsAwarded: number;
   streak: StepStreak;
 }
 
@@ -91,6 +78,43 @@ function initialStreak(userId: string): StepStreak {
     lastCompletedGoalDate: null,
     qualifyingDates: [],
     updatedAt: new Date().toISOString(),
+  };
+}
+
+/**
+ * Her yeni uygulama oturumunu oyun ilerlemesi acisindan sifirdan baslatir.
+ * Hesap, hedef, izin ve gonderilmeyi bekleyen senkron kayitlari korunur;
+ * yalnizca ekranda gun/form ilerlemesini olusturan veriler temizlenir.
+ */
+function createFreshLaunchState(
+  currentState: StepStore,
+  persistedState: unknown,
+): StepStore {
+  const persisted =
+    persistedState && typeof persistedState === 'object'
+      ? (persistedState as Partial<StepStore>)
+      : {};
+  const restored = { ...currentState, ...persisted };
+  const userId =
+    typeof restored.userId === 'string' && restored.userId
+      ? restored.userId
+      : initialUserId;
+  const zone =
+    typeof restored.timeZone === 'string' && restored.timeZone.trim()
+      ? restored.timeZone.trim()
+      : timeZone();
+  const date = toDateKey(new Date(), zone);
+  const goal = restored.today?.goal ?? DEFAULT_DAILY_STEP_GOAL;
+
+  return {
+    ...restored,
+    today: createEmptyDailyStepRecord(userId, date, goal),
+    history: [],
+    streak: initialStreak(userId),
+    morningWalkDates: [],
+    eveningWalkDates: [],
+    isSyncing: false,
+    syncError: null,
   };
 }
 
@@ -115,8 +139,6 @@ export interface StepStore {
   syncRecords: StepSyncRecord[];
   pendingSyncRecords: StepSyncRecord[];
   streak: StepStreak;
-  fitnessRewardedSteps: Record<ISODateKey, number>;
-  fitnessBonusKeys: string[];
   morningWalkDates: ISODateKey[];
   eveningWalkDates: ISODateKey[];
   timeZone: string;
@@ -137,7 +159,6 @@ export interface StepStore {
   ) => StepSyncOutcome;
   hydrateForNewDay: (now?: Date) => DailyStepRecord;
   setDailyGoal: (goal: number) => void;
-  getUnrewardedSteps: () => number;
   getHistoricalSteps: (
     startDate: ISODateKey,
     endDate: ISODateKey,
@@ -171,8 +192,6 @@ export const useStepStore = create<StepStore>()(
       syncRecords: [],
       pendingSyncRecords: [],
       streak: initialStreak(initialUserId),
-      fitnessRewardedSteps: {},
-      fitnessBonusKeys: [],
       morningWalkDates: [],
       eveningWalkDates: [],
       timeZone: timeZone(),
@@ -194,8 +213,6 @@ export const useStepStore = create<StepStore>()(
           syncRecords: [],
           pendingSyncRecords: [],
           streak: initialStreak(userId),
-          fitnessRewardedSteps: {},
-          fitnessBonusKeys: [],
           morningWalkDates: [],
           eveningWalkDates: [],
           lastSyncAt: null,
@@ -364,84 +381,14 @@ export const useStepStore = create<StepStore>()(
           reading,
           syncedAt,
         });
-        const rewardState = useRewardStore.getState();
-        const stepRewards = calculateStepRewards({
-          userId: state.userId,
-          date: state.today.date,
-          stepCount: applied.record.stepCount,
-          goal: applied.record.goal,
-          rewardedSteps: applied.record.rewardedSteps,
-          existingTransactions: rewardState.transactions,
-          processedAt: syncedAt,
-        });
-
-        const preliminary = {
-          ...applied.record,
-          rewardedSteps: stepRewards.rewardedSteps,
-        };
-        const records = mergeDailyStepRecords(state.history, [preliminary]);
+        const record = applied.record;
+        const finalizedRecords = mergeDailyStepRecords(state.history, [record]);
         const streak = calculateStepStreak(
           state.userId,
-          records,
-          preliminary.date,
+          finalizedRecords,
+          record.date,
           syncedAt,
         );
-        const streakRewards = calculateStreakRewardTransactions(
-          state.userId,
-          streak,
-          rewardState.transactions,
-          syncedAt,
-        );
-        const broccoliAwarded = rewardState.grantTransactions([
-          ...stepRewards.transactions,
-          ...streakRewards,
-        ]);
-        const dayBroccoli = useRewardStore
-          .getState()
-          .getEarnedForDate(preliminary.date);
-        const record: DailyStepRecord = {
-          ...preliminary,
-          broccoliEarned: dayBroccoli,
-        };
-        const finalizedRecords = mergeDailyStepRecords(state.history, [
-          record,
-        ]);
-
-        const currentStreakStartIndex =
-          streak.qualifyingDates.length - streak.currentDaily;
-        const sevenDayDate =
-          streak.currentDaily >= 7
-            ? streak.qualifyingDates[currentStreakStartIndex + 6]
-            : undefined;
-        const goalBonusKey = `fitness-goal:${record.date}`;
-        const streakBonusKey = sevenDayDate
-          ? `fitness-streak7:${sevenDayDate}`
-          : '';
-        const fitnessAward = calculateFitnessAward({
-          stepCount: record.stepCount,
-          previouslyRewardedSteps:
-            state.fitnessRewardedSteps[record.date] ?? 0,
-          isGoalCompleted: record.stepCount >= record.goal,
-          goalCompletionBonusAlreadyAwarded:
-            state.fitnessBonusKeys.includes(goalBonusKey),
-          reachedSevenDayStreak: Boolean(sevenDayDate),
-          sevenDayStreakBonusAlreadyAwarded:
-            !streakBonusKey ||
-            state.fitnessBonusKeys.includes(streakBonusKey),
-        });
-        if (fitnessAward.points > 0) {
-          useCharacterStore
-            .getState()
-            .addFitnessPoints(fitnessAward.points);
-        }
-
-        const bonusKeys = new Set(state.fitnessBonusKeys);
-        if (fitnessAward.goalBonusPoints > 0) {
-          bonusKeys.add(goalBonusKey);
-        }
-        if (fitnessAward.streakBonusPoints > 0 && streakBonusKey) {
-          bonusKeys.add(streakBonusKey);
-        }
 
         const observedHour = new Date(syncedAt).getHours();
         const addedSteps =
@@ -487,11 +434,6 @@ export const useStepStore = create<StepStore>()(
           syncRecords,
           pendingSyncRecords,
           streak,
-          fitnessRewardedSteps: {
-            ...state.fitnessRewardedSteps,
-            [record.date]: fitnessAward.rewardedThroughSteps,
-          },
-          fitnessBonusKeys: [...bonusKeys],
           morningWalkDates: [...morningWalkDates],
           eveningWalkDates: [...eveningWalkDates],
         });
@@ -509,16 +451,9 @@ export const useStepStore = create<StepStore>()(
         useAchievementStore
           .getState()
           .evaluateAchievements(metrics, state.userId);
-        useCharacterStore
-          .getState()
-          .setAnimation(
-            getCharacterAnimationForProgress(record.stepCount, record.goal),
-          );
 
         return {
           record,
-          broccoliAwarded,
-          fitnessPointsAwarded: fitnessAward.points,
           streak,
         };
       },
@@ -552,22 +487,12 @@ export const useStepStore = create<StepStore>()(
           now.toISOString(),
         );
         set({ today, history, streak });
-        useCharacterStore
-          .getState()
-          .processClosedDays(history, date, now.toISOString());
         return today;
       },
       setDailyGoal: (goal) =>
         set((state) => ({
           today: withDailyStepGoal(state.today, goal),
         })),
-      getUnrewardedSteps: () => {
-        const { today } = get();
-        return calculateRewardableSteps(
-          today.stepCount,
-          today.rewardedSteps,
-        );
-      },
       getHistoricalSteps: async (startDate, endDate) => {
         const state = get();
         const localRecords = [...state.history, state.today].filter(
@@ -621,9 +546,6 @@ export const useStepStore = create<StepStore>()(
             now,
           );
           set({ today, history, streak });
-          useCharacterStore
-            .getState()
-            .processClosedDays(merged, currentDate, now);
           return merged
             .filter((record) =>
               between(record.date, startDate, endDate),
@@ -719,8 +641,6 @@ export const useStepStore = create<StepStore>()(
           syncRecords: [],
           pendingSyncRecords: [],
           streak: initialStreak(userId),
-          fitnessRewardedSteps: {},
-          fitnessBonusKeys: [],
           morningWalkDates: [],
           eveningWalkDates: [],
         });
@@ -742,12 +662,12 @@ export const useStepStore = create<StepStore>()(
         syncRecords: state.syncRecords,
         pendingSyncRecords: state.pendingSyncRecords,
         streak: state.streak,
-        fitnessRewardedSteps: state.fitnessRewardedSteps,
-        fitnessBonusKeys: state.fitnessBonusKeys,
         morningWalkDates: state.morningWalkDates,
         eveningWalkDates: state.eveningWalkDates,
         timeZone: state.timeZone,
       }),
+      merge: (persistedState, currentState) =>
+        createFreshLaunchState(currentState, persistedState),
       onRehydrateStorage: () => (state) => state?.setHasHydrated(true),
     },
   ),

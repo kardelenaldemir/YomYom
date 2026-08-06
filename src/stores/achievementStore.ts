@@ -11,9 +11,6 @@ import type {
   UserAchievement,
 } from '../domain/models';
 import { createStorageName, yomyomStorage } from './persist';
-import { useCharacterStore } from './characterStore';
-import { useInventoryStore } from './inventoryStore';
-import { useRewardStore } from './rewardStore';
 
 export interface AchievementStore {
   achievements: Achievement[];
@@ -25,7 +22,6 @@ export interface AchievementStore {
     metrics: AchievementMetrics,
     userId?: string,
   ) => UserAchievement[];
-  claimAchievement: (achievementId: string) => boolean;
   clearNewlyUnlocked: () => void;
   reset: () => void;
   setHasHydrated: (value: boolean) => void;
@@ -65,58 +61,6 @@ export const useAchievementStore = create<AchievementStore>()(
           ],
         });
         return evaluation.newlyUnlocked;
-      },
-      claimAchievement: (achievementId) => {
-        const state = get();
-        const definition = state.achievements.find(
-          (achievement) => achievement.id === achievementId,
-        );
-        const record = state.userAchievements.find(
-          (achievement) => achievement.achievementId === achievementId,
-        );
-        if (!definition || !record?.unlockedAt || record.claimedAt) {
-          return false;
-        }
-
-        const reward = definition.reward;
-        let granted = false;
-        if (reward.type === 'broccoli') {
-          useRewardStore
-            .getState()
-            .earnBroccoli(
-              reward.amount,
-              `achievement:${achievementId}`,
-              `achievement:${record.userId}:${achievementId}`,
-            );
-          granted = true;
-        } else if (reward.type === 'item') {
-          granted = Boolean(
-            useInventoryStore
-              .getState()
-              .addItem(reward.itemId, record.userId, 'achievement'),
-          );
-        } else {
-          const item = useInventoryStore
-            .getState()
-            .addItem(reward.animationId, record.userId, 'achievement');
-          useCharacterStore
-            .getState()
-            .unlockAnimation(reward.animationId);
-          granted = Boolean(item);
-        }
-
-        if (!granted) {
-          return false;
-        }
-        const claimedAt = new Date().toISOString();
-        set({
-          userAchievements: state.userAchievements.map((achievement) =>
-            achievement.achievementId === achievementId
-              ? { ...achievement, claimedAt }
-              : achievement,
-          ),
-        });
-        return true;
       },
       clearNewlyUnlocked: () => set({ newlyUnlocked: [] }),
       reset: () => set(initialAchievementState),

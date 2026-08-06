@@ -45,8 +45,6 @@ export function createEmptyDailyStepRecord(
     stepCount: 0,
     goal: normalizeStepGoal(goal),
     goalPercentage: 0,
-    rewardedSteps: 0,
-    broccoliEarned: 0,
     distance: 0,
     activeMinutes: 0,
     source: 'unknown',
@@ -71,10 +69,8 @@ export function withDailyStepGoal(
 }
 
 /**
- * A provider reading is a cumulative day total. We accept it monotonically so
- * device restarts, stale background responses, or duplicate syncs can never
- * subtract already processed steps or produce a second reward for the same
- * range.
+ * A provider reading is a cumulative day total. Readings are accepted
+ * monotonically so stale or duplicate syncs never subtract recorded steps.
  */
 export function applyCumulativeStepReading(
   input: ApplyStepReadingInput,

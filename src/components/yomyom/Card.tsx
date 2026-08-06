@@ -9,7 +9,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { colors, radii, shadows, spacing } from '@/theme';
+import { radii, shadows, spacing, useAppTheme, type AppColors } from '@/theme';
 
 export type CardVariant =
   | 'elevated'
@@ -28,10 +28,10 @@ export interface CardProps
   style?: StyleProp<ViewStyle>;
 }
 
-const variantStyles: Record<CardVariant, ViewStyle> = {
+const createVariantStyles = (colors: AppColors): Record<CardVariant, ViewStyle> => ({
   elevated: {
     backgroundColor: colors.paper,
-    borderColor: 'rgba(232, 223, 201, 0.72)',
+    borderColor: colors.line,
     ...shadows.card,
   },
   outlined: {
@@ -39,18 +39,18 @@ const variantStyles: Record<CardVariant, ViewStyle> = {
     borderColor: colors.line,
   },
   tinted: {
-    backgroundColor: colors.broccoliMist,
-    borderColor: colors.broccoliLight,
+    backgroundColor: colors.brandGreenMist,
+    borderColor: colors.brandGreenLight,
   },
   peach: {
     backgroundColor: colors.peachLight,
-    borderColor: '#FFD3BA',
+    borderColor: colors.peach,
   },
   sun: {
     backgroundColor: colors.sunLight,
-    borderColor: '#F3D978',
+    borderColor: colors.sun,
   },
-};
+});
 
 const paddingStyles = StyleSheet.create({
   none: { padding: 0 },
@@ -69,6 +69,8 @@ export function Card({
   accessibilityRole,
   ...viewProps
 }: CardProps) {
+  const { colors } = useAppTheme();
+  const variantStyles = createVariantStyles(colors);
   const cardStyle = [
     styles.base,
     variantStyles[variant],

@@ -12,10 +12,10 @@ export const colors = {
   ink: '#243126',
   inkMuted: '#667066',
   inkFaint: '#8D958D',
-  broccoli: '#2F7D4A',
-  broccoliDark: '#205C36',
-  broccoliLight: '#DDEEDB',
-  broccoliMist: '#EEF6E9',
+  brandGreen: '#2F7D4A',
+  brandGreenDark: '#205C36',
+  brandGreenLight: '#DDEEDB',
+  brandGreenMist: '#EEF6E9',
   peach: '#FFB38A',
   peachLight: '#FFE5D5',
   sun: '#F8C94D',
@@ -28,6 +28,34 @@ export const colors = {
   overlay: 'rgba(36, 49, 38, 0.42)',
   transparent: 'transparent',
 } as const;
+
+/** Dark palette keeps the warm YomYom character while meeting dark-mode contrast. */
+export const darkColors = {
+  cream: '#111A14',
+  creamDeep: '#19251D',
+  paper: '#1D2921',
+  white: '#243329',
+  ink: '#F4F6EE',
+  inkMuted: '#B8C3B8',
+  inkFaint: '#879488',
+  brandGreen: '#62C984',
+  brandGreenDark: '#9DE1B1',
+  brandGreenLight: '#284B34',
+  brandGreenMist: '#203A29',
+  peach: '#F2A27A',
+  peachLight: '#4B3025',
+  sun: '#F3C956',
+  sunLight: '#493E20',
+  sky: '#76C8BE',
+  lavender: '#B7A0DE',
+  rose: '#F08D8D',
+  line: '#344239',
+  lineStrong: '#4A5A50',
+  overlay: 'rgba(0, 0, 0, 0.62)',
+  transparent: 'transparent',
+} satisfies Record<keyof typeof colors, string>;
+
+export type AppColors = Record<keyof typeof colors, string>;
 
 export const spacing = {
   none: 0,
@@ -161,12 +189,12 @@ export const shadows = {
   button:
     Platform.select<ViewStyle>({
       ios: {
-        shadowColor: colors.broccoliDark,
+        shadowColor: colors.brandGreenDark,
         shadowOffset: { width: 0, height: 4 },
         shadowOpacity: 0.2,
         shadowRadius: 8,
       },
-      android: { elevation: 3, shadowColor: colors.broccoliDark },
+      android: { elevation: 3, shadowColor: colors.brandGreenDark },
       web: { boxShadow: '0 7px 16px rgba(32, 92, 54, 0.20)' },
       default: {},
     }) ?? {},
@@ -176,7 +204,6 @@ export const motion = {
   quick: 150,
   standard: 260,
   gentle: 420,
-  characterIdle: 1800,
 } as const;
 
 export const layout = {

@@ -1,12 +1,29 @@
-import { isRunningInExpoGo } from 'expo';
 import type { NotificationPermissionsStatus } from 'expo-notifications';
 import { Platform } from 'react-native';
+
+import type {
+  Achievement,
+  AppLanguage,
+  ScheduledNotification,
+} from '@/domain';
+import { achievementEnglish } from '@/i18n/catalog';
+import { localeForLanguage, translate } from '@/i18n';
+import { settingsStore } from '@/stores/settingsStore';
 
 type NotificationsModule = typeof import('expo-notifications');
 
 export const STEP_GOAL_NOTIFICATION_CHANNEL_ID = 'step-goal-reminders';
 
-const GOAL_REMINDER_KIND = 'step-goal-reminder';
+const LEGACY_GOAL_REMINDER_KIND = 'step-goal-reminder';
+
+export type NotificationScheduleKind = ScheduledNotification['kind'];
+
+const notificationDataKinds: Record<NotificationScheduleKind, string> = {
+  goalReminder: 'goalReminder',
+  progress: 'progress',
+  streak: 'streak',
+  achievement: 'achievement',
+};
 
 export type NotificationPermissionState =
   | 'granted'
@@ -35,6 +52,13 @@ export interface GoalProgressReminderOptions {
   at: Date;
   currentSteps: number;
   goal: number;
+  identifier?: string;
+}
+
+export interface AchievementNotificationOptions {
+  achievement: Achievement;
+  at: Date;
+  identifier?: string;
 }
 
 export type NotificationServiceErrorCode =
@@ -69,7 +93,7 @@ function unsupportedPermissionSnapshot(): NotificationPermissionSnapshot {
 }
 
 async function getNotificationsModule(): Promise<NotificationsModule | null> {
-  if (!isSupportedPlatform() || isRunningInExpoGo()) {
+  if (!isSupportedPlatform()) {
     return null;
   }
 
@@ -136,7 +160,7 @@ export async function configureLocalNotifications(): Promise<void> {
   if (!handlerConfigured) {
     Notifications.setNotificationHandler({
       handleNotification: async () => ({
-        shouldPlaySound: false,
+        shouldPlaySound: true,
         shouldSetBadge: false,
         shouldShowBanner: true,
         shouldShowList: true,
@@ -146,11 +170,12 @@ export async function configureLocalNotifications(): Promise<void> {
   }
 
   if (Platform.OS === 'android') {
+    const language = settingsStore.getState().language;
     await Notifications.setNotificationChannelAsync(
       STEP_GOAL_NOTIFICATION_CHANNEL_ID,
       {
-        name: 'Adım hedefi hatırlatmaları',
-        description: 'Günlük yürüyüş hedefine ilişkin destekleyici hatırlatmalar',
+        name: translate(language, 'Step goal reminders'),
+        description: translate(language, 'Supportive reminders about your daily walking goal'),
         importance: Notifications.AndroidImportance.DEFAULT,
         enableVibrate: true,
         vibrationPattern: [0, 180],
@@ -158,7 +183,10 @@ export async function configureLocalNotifications(): Promise<void> {
         lockscreenVisibility:
           Notifications.AndroidNotificationVisibility.PRIVATE,
         showBadge: false,
-        sound: 'default',
+        // `sound` anahtarı hiç verilmezse native taraf sistem varsayılan
+        // sesini kullanır (bkz. AndroidXNotificationsChannelManager). String
+        // olarak 'default' vermek onu bir dosya adı sanıp arıyor ve
+        // bulamayınca her açılışta uyarı basıyordu.
       },
     );
   }
@@ -213,6 +241,7 @@ function normalizeStepValue(value: number, fieldName: string): number {
 export function buildSupportiveGoalMessage(
   currentStepsInput: number,
   goalInput: number,
+  language: AppLanguage = 'tr',
 ): GoalReminderMessage {
   const currentSteps = normalizeStepValue(currentStepsInput, 'currentSteps');
   const goal = normalizeStepValue(goalInput, 'goal');
@@ -229,35 +258,42 @@ export function buildSupportiveGoalMessage(
 
   if (remaining === 0) {
     return {
-      title: 'Bugünkü hedef tamamlandı! 🎉',
-      body: 'YomYom seninle kutluyor. Dilersen günün kalanında keyifli bir yürüyüş daha yapabilirsin.',
+      title: translate(language, 'Today’s goal is complete! 🎉'),
+      body: translate(language, 'If you like, you can enjoy another walk later today.'),
     };
   }
 
   if (progress >= 0.75) {
     return {
-      title: 'Hedefin çok yakın 🌿',
-      body: `Bugünkü hedefinin %${Math.min(99, Math.floor(progress * 100))}’ini tamamladın. ${remaining.toLocaleString('tr-TR')} adım kaldı.`,
+      title: translate(language, 'Your goal is very close 🌿'),
+      body: translate(language, 'You completed {percent}% of today’s goal. {remaining} steps left.', {
+        percent: Math.min(99, Math.floor(progress * 100)),
+        remaining: remaining.toLocaleString(localeForLanguage(language)),
+      }),
     };
   }
 
   if (progress >= 0.5) {
     return {
-      title: 'Yolun yarısını geçtin',
-      body: `Bugün ${currentSteps.toLocaleString('tr-TR')} adım attın. Kısa bir yürüyüşle devam edebilirsin.`,
+      title: translate(language, 'You’re more than halfway there'),
+      body: translate(language, 'You walked {steps} steps today. You can continue with a short walk.', {
+        steps: currentSteps.toLocaleString(localeForLanguage(language)),
+      }),
     };
   }
 
   if (currentSteps > 0) {
     return {
-      title: 'Her adım ilerleme demek',
-      body: `Bugün ${currentSteps.toLocaleString('tr-TR')} adım attın. Hazır olduğunda YomYom seninle yürümeye hazır.`,
+      title: translate(language, 'Every step means progress'),
+      body: translate(language, 'You walked {steps} steps today. Continue with a short walk when you’re ready.', {
+        steps: currentSteps.toLocaleString(localeForLanguage(language)),
+      }),
     };
   }
 
   return {
-    title: 'Küçük bir yürüyüşe ne dersin?',
-    body: 'Hazır olduğunda kısa bir yürüyüşle başlayabilirsin. Her adım değerli.',
+    title: translate(language, 'How about a short walk?'),
+    body: translate(language, 'Start with a short walk when you’re ready. Every step matters.'),
   };
 }
 
@@ -266,7 +302,7 @@ async function assertCanSchedule(): Promise<NotificationsModule> {
   if (!Notifications) {
     throw new NotificationServiceError(
       'unsupported-platform',
-      'Yerel bildirimler Expo Go yerine bir development build gerektirir.',
+      'Yerel bildirimler bu platformda desteklenmiyor.',
     );
   }
 
@@ -297,6 +333,40 @@ function assertDailyTime(hour: number, minute: number): void {
   }
 }
 
+function notificationKindFromData(value: unknown): NotificationScheduleKind | null {
+  if (value === LEGACY_GOAL_REMINDER_KIND) return 'goalReminder';
+  if (value === notificationDataKinds.goalReminder) return 'goalReminder';
+  if (value === notificationDataKinds.progress) return 'progress';
+  if (value === notificationDataKinds.streak) return 'streak';
+  if (value === notificationDataKinds.achievement) return 'achievement';
+  return null;
+}
+
+function dailyTrigger(
+  Notifications: NotificationsModule,
+  hour: number,
+  minute: number,
+) {
+  return {
+    type: Notifications.SchedulableTriggerInputTypes.DAILY,
+    hour,
+    minute,
+    ...(Platform.OS === 'android'
+      ? { channelId: STEP_GOAL_NOTIFICATION_CHANNEL_ID }
+      : {}),
+  } as const;
+}
+
+function datedTrigger(Notifications: NotificationsModule, date: Date) {
+  return {
+    type: Notifications.SchedulableTriggerInputTypes.DATE,
+    date,
+    ...(Platform.OS === 'android'
+      ? { channelId: STEP_GOAL_NOTIFICATION_CHANNEL_ID }
+      : {}),
+  } as const;
+}
+
 /**
  * Schedules a generic repeating reminder so its copy cannot become stale when
  * the user's step count changes after scheduling.
@@ -306,25 +376,43 @@ export async function scheduleDailyGoalReminder(
 ): Promise<string> {
   assertDailyTime(options.hour, options.minute);
   const Notifications = await assertCanSchedule();
+  const language = settingsStore.getState().language;
 
   return Notifications.scheduleNotificationAsync({
     content: {
-      title: 'YomYom yürüyüşe hazır 🌿',
-      body: 'Hazır olduğunda bugünkü hedefine doğru kısa bir yürüyüş yapabilirsin.',
-      sound: 'default',
+      title: translate(language, 'Ready for a short walk? 🌿'),
+      body: translate(language, 'When you’re ready, take a short walk toward today’s goal.'),
+      // Android 8+ bu alanı yok sayar, sesi kanaldan alır (bkz.
+      // STEP_GOAL_NOTIFICATION_CHANNEL_ID); burada set etmek yalnızca
+      // "Custom sound 'default' not found" uyarısına yol açıyordu.
+      ...(Platform.OS === 'ios' ? { sound: 'default' as const } : {}),
       data: {
-        kind: GOAL_REMINDER_KIND,
+        kind: notificationDataKinds.goalReminder,
         schedule: 'daily',
       },
     },
-    trigger: {
-      type: Notifications.SchedulableTriggerInputTypes.DAILY,
-      hour: options.hour,
-      minute: options.minute,
-      ...(Platform.OS === 'android'
-        ? { channelId: STEP_GOAL_NOTIFICATION_CHANNEL_ID }
-        : {}),
+    trigger: dailyTrigger(Notifications, options.hour, options.minute),
+  });
+}
+
+export async function scheduleDailyStreakReminder(
+  options: DailyGoalReminderOptions,
+): Promise<string> {
+  assertDailyTime(options.hour, options.minute);
+  const Notifications = await assertCanSchedule();
+  const language = settingsStore.getState().language;
+
+  return Notifications.scheduleNotificationAsync({
+    content: {
+      title: translate(language, 'Keep your walking rhythm going 🌿'),
+      body: translate(language, 'A short walk can help you continue your streak today.'),
+      ...(Platform.OS === 'ios' ? { sound: 'default' as const } : {}),
+      data: {
+        kind: notificationDataKinds.streak,
+        schedule: 'daily',
+      },
     },
+    trigger: dailyTrigger(Notifications, options.hour, options.minute),
   });
 }
 
@@ -350,27 +438,67 @@ export async function scheduleGoalProgressReminder(
     'currentSteps',
   );
   const goal = normalizeStepValue(options.goal, 'goal');
-  const message = buildSupportiveGoalMessage(currentSteps, goal);
+  const message = buildSupportiveGoalMessage(
+    currentSteps,
+    goal,
+    settingsStore.getState().language,
+  );
   const Notifications = await assertCanSchedule();
 
   return Notifications.scheduleNotificationAsync({
+    ...(options.identifier ? { identifier: options.identifier } : {}),
     content: {
       ...message,
-      sound: 'default',
+      // Android 8+ bu alanı yok sayar, sesi kanaldan alır (bkz.
+      // STEP_GOAL_NOTIFICATION_CHANNEL_ID); burada set etmek yalnızca
+      // "Custom sound 'default' not found" uyarısına yol açıyordu.
+      ...(Platform.OS === 'ios' ? { sound: 'default' as const } : {}),
       data: {
-        kind: GOAL_REMINDER_KIND,
+        kind: notificationDataKinds.progress,
         schedule: 'once',
         currentSteps,
         goal,
       },
     },
-    trigger: {
-      type: Notifications.SchedulableTriggerInputTypes.DATE,
-      date: options.at,
-      ...(Platform.OS === 'android'
-        ? { channelId: STEP_GOAL_NOTIFICATION_CHANNEL_ID }
-        : {}),
+    trigger: datedTrigger(Notifications, options.at),
+  });
+}
+
+export async function scheduleAchievementNotification(
+  options: AchievementNotificationOptions,
+): Promise<string> {
+  if (
+    !Number.isFinite(options.at.getTime()) ||
+    options.at.getTime() <= Date.now()
+  ) {
+    throw new NotificationServiceError(
+      'invalid-reminder-time',
+      'Başarım bildirimi gelecekte bir tarih olmalıdır.',
+    );
+  }
+
+  const Notifications = await assertCanSchedule();
+  const language = settingsStore.getState().language;
+  const localizedTitle =
+    language === 'en'
+      ? achievementEnglish[options.achievement.id]?.[0] ?? options.achievement.title
+      : options.achievement.title;
+
+  return Notifications.scheduleNotificationAsync({
+    ...(options.identifier ? { identifier: options.identifier } : {}),
+    content: {
+      title: translate(language, 'New badge unlocked! 🎉'),
+      body: translate(language, 'You earned the “{achievement}” badge.', {
+        achievement: localizedTitle,
+      }),
+      ...(Platform.OS === 'ios' ? { sound: 'default' as const } : {}),
+      data: {
+        kind: notificationDataKinds.achievement,
+        achievementId: options.achievement.id,
+        schedule: 'once',
+      },
     },
+    trigger: datedTrigger(Notifications, options.at),
   });
 }
 
@@ -399,15 +527,22 @@ export async function cancelGoalReminder(identifier: string): Promise<void> {
   await Notifications.cancelScheduledNotificationAsync(identifier);
 }
 
-export async function cancelAllGoalReminders(): Promise<void> {
+export async function cancelScheduledNotificationKinds(
+  kinds: readonly NotificationScheduleKind[],
+): Promise<string[]> {
   const Notifications = await getNotificationsModule();
-  if (!Notifications) return;
+  if (!Notifications || kinds.length === 0) return [];
 
+  const kindSet = new Set(kinds);
   const scheduled = await Notifications.getAllScheduledNotificationsAsync();
   const identifiers = scheduled
     .filter(
-      (notification) =>
-        notification.content.data?.kind === GOAL_REMINDER_KIND,
+      (notification) => {
+        const kind = notificationKindFromData(
+          notification.content.data?.kind,
+        );
+        return kind !== null && kindSet.has(kind);
+      },
     )
     .map((notification) => notification.identifier);
 
@@ -416,4 +551,20 @@ export async function cancelAllGoalReminders(): Promise<void> {
       Notifications.cancelScheduledNotificationAsync(identifier),
     ),
   );
+
+  return identifiers;
+}
+
+export async function cancelAllYomYomNotifications(): Promise<string[]> {
+  return cancelScheduledNotificationKinds([
+    'goalReminder',
+    'progress',
+    'streak',
+    'achievement',
+  ]);
+}
+
+/** Kept for callers that only want to remove the daily goal reminder. */
+export async function cancelAllGoalReminders(): Promise<void> {
+  await cancelScheduledNotificationKinds(['goalReminder']);
 }

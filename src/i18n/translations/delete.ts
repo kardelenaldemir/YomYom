@@ -1,0 +1,15 @@
+export const deleteTranslations: Record<string, string> = {
+  'Irreversible action': 'Geri alınamaz işlem',
+  'Delete account and data': 'Hesabı ve verileri sil',
+  'Walking history, achievements, profile, and preferences on this device will be removed.': 'Bu cihazdaki yürüyüş geçmişi, başarımlar, profil ve tercihler kaldırılır.',
+  'We cannot restore this local data after deletion.': 'Silme işleminden sonra bu yerel verileri geri getiremeyiz.',
+  'What will be deleted': 'Silinecekler',
+  '• Daily and historical step records': '• Günlük ve geçmiş adım kayıtları',
+  '• Goal streaks and achievements': '• Hedef serileri ve başarımlar',
+  '• Profile and app preferences': '• Profil ve uygulama tercihleri',
+  'Type DELETE to confirm': 'Onaylamak için SİL yaz',
+  DELETE: 'SİL',
+  'Permanently delete account': 'Hesabı kalıcı olarak sil',
+  Cancel: 'Vazgeç',
+  'Could not delete the account.': 'Hesap silinemedi.',
+};

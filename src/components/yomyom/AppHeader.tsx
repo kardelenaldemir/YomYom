@@ -8,7 +8,8 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { colors, layout, radii, spacing, typography } from '@/theme';
+import { useI18n } from '@/i18n';
+import { layout, radii, spacing, typography, useAppTheme, type AppColors } from '@/theme';
 
 export interface AppHeaderProps {
   title: ReactNode;
@@ -29,15 +30,18 @@ export function AppHeader({
   leading,
   trailing,
   onBack,
-  backAccessibilityLabel = 'Geri dön',
+  backAccessibilityLabel,
   align = 'left',
   style,
 }: AppHeaderProps) {
+  const { colors } = useAppTheme();
+  const { t } = useI18n();
+  const styles = createStyles(colors);
   const hasSideContent = Boolean(leading || trailing || onBack);
   const start = leading ??
     (onBack ? (
       <Pressable
-        accessibilityLabel={backAccessibilityLabel}
+        accessibilityLabel={backAccessibilityLabel ?? t('Go back')}
         accessibilityRole="button"
         hitSlop={8}
         onPress={onBack}
@@ -102,7 +106,7 @@ export function AppHeader({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: AppColors) => StyleSheet.create({
   root: {
     minHeight: 64,
     width: '100%',
@@ -129,7 +133,7 @@ const styles = StyleSheet.create({
   },
   eyebrow: {
     ...typography.overline,
-    color: colors.broccoli,
+    color: colors.brandGreen,
   },
   title: {
     ...typography.h1,

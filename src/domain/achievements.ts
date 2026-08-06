@@ -55,7 +55,6 @@ export function evaluateAchievements(
       achievementId: achievement.id,
       progress,
       unlockedAt,
-      claimedAt: existing?.claimedAt ?? null,
     };
 
     records.push(record);

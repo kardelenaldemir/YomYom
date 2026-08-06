@@ -1,203 +1,140 @@
-import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { AppHeader, Card, CharacterRenderer, ProgressBar, ProgressRing, Screen, SectionHeader, StatPill, type YomYomAnimationState } from '@/components/yomyom';
-import { useCharacterStore, useRewardStore, useStepStore } from '@/stores';
-import { getBodyStageLabel } from '@/domain';
-import { colors, radii, spacing, typography } from '@/theme';
-import { formatDistance, formatMinutes, formatNumber } from '@/utils/format';
-
-function animationForProgress(progress: number): YomYomAnimationState {
-  if (progress >= 1) return 'celebrating';
-  if (progress >= 0.75) return 'running';
-  if (progress >= 0.5) return 'happy';
-  if (progress >= 0.25) return 'waving';
-  return progress > 0 ? 'walking' : 'wakingUp';
-}
-
-function messageForProgress(steps: number, goal: number) {
-  if (steps >= goal) return 'Günlük hedef tamamlandı! YomYom seninle kutluyor.';
-  if (steps >= goal / 2) return 'Bugünkü hedefinin yarısını tamamladın!';
-  if (steps > 0) return `Hedefine ${formatNumber(goal - steps)} adım kaldı.`;
-  return 'Bugün küçük bir yürüyüşle başlayabiliriz.';
-}
+import { AppHeader, BroccoliMascot, Card, ProgressBar, Screen, SectionHeader, StatPill } from '@/components/yomyom';
+import { MASCOT_STAGES, mascotStageForRecentActivity } from '@/domain';
+import { useI18n } from '@/i18n';
+import { useStepStore } from '@/stores';
+import { radii, spacing, typography, useAppTheme, type AppColors } from '@/theme';
 
 export default function HomeRoute() {
+  const { colors } = useAppTheme();
+  const { locale, t, formatDistance, formatMinutes, formatNumber, formatPercent, mascotStageLabel } = useI18n();
+  const styles = createStyles(colors);
   const today = useStepStore((state) => state.today);
+  const history = useStepStore((state) => state.history);
   const streak = useStepStore((state) => state.streak.currentDaily);
+  const longestStreak = useStepStore((state) => state.streak.longestDaily);
   const isSyncing = useStepStore((state) => state.isSyncing);
-  const balance = useRewardStore((state) => state.balance);
-  const character = useCharacterStore((state) => state.character);
-  const lastBodyMessage = useCharacterStore((state) => state.lastBodyMessage);
-  const level = Math.min(5, Math.max(1, character?.level ?? 1));
   const progress = today.goal > 0 ? today.stepCount / today.goal : 0;
   const remaining = Math.max(0, today.goal - today.stepCount);
-  const animation = animationForProgress(progress);
-  const setAnimation = useCharacterStore((state) => state.setAnimation);
-  const feedBroccoli = useCharacterStore((state) => state.feedBroccoli);
-  const [mockNotice, setMockNotice] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (character?.animation !== 'transforming') return undefined;
-    const timeout = setTimeout(() => setAnimation('happy'), 1_600);
-    return () => clearTimeout(timeout);
-  }, [character?.animation, setAnimation]);
-
-  const reactToTap = () => {
-    setAnimation('surprised');
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    setTimeout(() => setAnimation(animation), 900);
-  };
-
-  const addMockSteps = () => {
-    const stepState = useStepStore.getState();
-    const outcome = stepState.synchronizeSteps({
-      steps: stepState.today.stepCount + 500,
-      source: 'mock',
-      sourceRecordId: `mock-walk:${Date.now()}`,
-    });
-    const rewardMessage = outcome.broccoliAwarded > 0
-      ? `+${outcome.broccoliAwarded} brokoli kazandın!`
-      : '500 test adımı eklendi.';
-    setMockNotice(rewardMessage);
-    void Haptics.notificationAsync(
-      outcome.broccoliAwarded > 0
-        ? Haptics.NotificationFeedbackType.Success
-        : Haptics.NotificationFeedbackType.Warning,
-    );
+  const mascotStage = mascotStageForRecentActivity(history, today.date);
+  const stageLabel = mascotStageLabel(mascotStage.id);
+  const messageForProgress = () => {
+    if (today.stepCount >= today.goal) return t('Daily goal completed. You found a great rhythm!');
+    if (today.stepCount >= today.goal / 2) return t('You’re halfway to today’s goal.');
+    if (today.stepCount > 0) {
+      return t('{count} steps left to reach your goal.', {
+        count: formatNumber(today.goal - today.stepCount),
+      });
+    }
+    return t('You can start today with a short walk.');
   };
 
   return (
     <Screen scroll edges={['top', 'left', 'right']}>
       <AppHeader
-        eyebrow={new Intl.DateTimeFormat('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date())}
-        title='Bugünün yürüyüşü'
-        subtitle={messageForProgress(today.stepCount, today.goal)}
-        trailing={
-          <Pressable onPress={() => router.push('/store')} style={styles.balance}>
-            <Text style={styles.broccoli}>●</Text>
-            <Text style={styles.balanceText}>{formatNumber(balance)}</Text>
-          </Pressable>
-        }
+        eyebrow={new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date())}
+        title={t('Today’s walk')}
+        subtitle={messageForProgress()}
       />
-      <Card style={styles.heroCard} variant='tinted' padding='roomy'>
-        <View style={styles.ringWrap}>
-          <ProgressRing
-            value={today.stepCount}
-            max={today.goal}
-            size={236}
-            showPercentage={false}
-            centerContent={
-              <CharacterRenderer
-                bodyStage={character?.bodyStage ?? 0}
-                equipment={character?.equippedItems}
-                animation={character?.animation || animation}
-                size={188}
-                onPress={reactToTap}
-              />
-            }
+      <Card style={styles.heroCard} variant='tinted' padding='none'>
+        <View style={styles.mascotVisual}>
+          <BroccoliMascot
+            outfit='orange-active'
+            stage={mascotStage.id}
+            stageLabel={stageLabel}
+            testID='home-broccoli-mascot'
           />
-        </View>
-        <View style={styles.stepCopy}>
-          <Text style={styles.stepCount}>{formatNumber(today.stepCount)}</Text>
-          <Text style={styles.stepGoal}>/ {formatNumber(today.goal)} adım</Text>
-        </View>
-        <ProgressBar value={today.stepCount} max={today.goal} showPercentage size='large' />
-        <Text style={styles.remaining}>{remaining ? `${formatNumber(remaining)} adım daha` : 'Bugünün hedefi tamam!'}</Text>
-      </Card>
-      {__DEV__ ? (
-        <Card variant='outlined' padding='compact' style={styles.mockCard}>
-          <View style={styles.mockCopy}>
-            <Text style={styles.mockTitle}>Mock yürüyüş</Text>
-            <Text style={styles.mockDetail}>500 adım = 1 brokoli · %50 hedefte +3 · %100’de +10 · %150’de +5 bonus.</Text>
-            {mockNotice ? <Text style={styles.mockNotice}>{mockNotice}</Text> : null}
+          <View style={styles.mascotBadge}>
+            <Text style={styles.mascotBadgeText}>YomYom · {stageLabel}</Text>
           </View>
-          <Pressable onPress={addMockSteps} style={styles.mockButton}>
-            <Text style={styles.mockButtonText}>+500 adım</Text>
-          </Pressable>
-        </Card>
-      ) : null}
-      <Card variant='peach' padding='compact' style={styles.bodyStageCard}>
-        <View style={styles.bodyStageHeader}>
-          <View>
-            <Text style={styles.bodyStageEyebrow}>7 günlük YomYom değişimi</Text>
-            <Text style={styles.bodyStageTitle}>{getBodyStageLabel(character?.bodyStage ?? 0)}</Text>
+        </View>
+        <View style={styles.heroCopy}>
+          <View style={styles.stepSummary}>
+            <View style={styles.stepValueGroup}>
+              <Text adjustsFontSizeToFit numberOfLines={1} style={styles.stepValue}>
+                {formatNumber(today.stepCount)}
+              </Text>
+              <Text style={styles.stepUnit}>{t('steps')}</Text>
+            </View>
           </View>
-          <Text style={styles.bodyStageValue}>{(character?.bodyStage ?? 0) > 0 ? '+' : ''}{character?.bodyStage ?? 0}</Text>
+          <View
+            accessibilityLabel={t('YomYom movement level: {level} of 7', { level: mascotStage.level })}
+            accessibilityRole='progressbar'
+            accessibilityValue={{ min: 1, max: 7, now: mascotStage.level }}
+            style={styles.stageBar}
+          >
+            {MASCOT_STAGES.map((stage) => (
+              <View
+                key={stage.id}
+                style={[
+                  styles.stageSegment,
+                  stage.level <= mascotStage.level && styles.stageSegmentActive,
+                  stage.level === mascotStage.level && styles.stageSegmentCurrent,
+                ]}
+              />
+            ))}
+          </View>
+          <Text style={styles.stageCaption}>{t('Movement level over the last 7 days · {level}/7', { level: mascotStage.level })}</Text>
+          <ProgressBar value={today.stepCount} max={today.goal} showPercentage size='large' />
+          <View style={styles.goalRow}>
+            <Text style={styles.stepGoal}>{t('Goal: {count} steps', { count: formatNumber(today.goal) })}</Text>
+            <Text style={styles.remaining}>{remaining ? t('{count} more steps', { count: formatNumber(remaining) }) : t('Goal complete!')}</Text>
+          </View>
         </View>
-        <View style={styles.stageTrack}>
-          {Array.from({ length: 15 }, (_, index) => index - 7).map((stage) => (
-            <View key={stage} style={[styles.stageDot, stage === (character?.bodyStage ?? 0) && styles.stageDotActive]} />
-          ))}
-        </View>
-        <Text style={styles.bodyStageMessage}>{lastBodyMessage ?? 'Gövde aşaması yalnızca kapanan günler için bir kez hesaplanır.'}</Text>
       </Card>
-      <SectionHeader title='Bugünün özeti' actionLabel={isSyncing ? 'Senkronize ediliyor' : 'Canlı'} />
+      <SectionHeader title={t('Today’s summary')} actionLabel={isSyncing ? t('Syncing') : t('Live')} />
       <View style={styles.statsGrid}>
-        <StatPill label='Seri' value={`${streak} gün`} tone='sun' icon={<Text>🔥</Text>} style={styles.stat} />
-        <StatPill label='Mesafe' value={formatDistance(today.distance)} tone='sky' icon={<Text>↗</Text>} style={styles.stat} />
-        <StatPill label='Aktif süre' value={formatMinutes(today.activeMinutes)} tone='peach' icon={<Text>◷</Text>} style={styles.stat} />
-        <StatPill label='Bugün kazanılan' value={`${today.broccoliEarned} brokoli`} tone='green' icon={<Text>●</Text>} style={styles.stat} />
+        <StatPill label={t('Streak')} value={t('{count} days', { count: streak })} tone='sun' icon={<Text>↗</Text>} style={styles.stat} />
+        <StatPill label={t('Distance')} value={formatDistance(today.distance)} tone='sky' icon={<Text>—</Text>} style={styles.stat} />
+        <StatPill label={t('Active time')} value={formatMinutes(today.activeMinutes)} tone='peach' icon={<Text>◷</Text>} style={styles.stat} />
+        <StatPill label={t('Goal progress')} value={formatPercent(progress * 100)} tone='green' icon={<Text>✓</Text>} style={styles.stat} />
       </View>
-      <Card style={styles.levelCard}>
-        <View style={styles.levelBadge}><Text style={styles.levelNumber}>{level}</Text></View>
-        <View style={styles.levelCopy}>
-          <Text style={styles.levelTitle}>{character?.evolution.displayName ?? 'Başlangıç YomYom'}</Text>
-          <Text style={styles.levelDetail}>{formatNumber(character?.fitnessPoints ?? 0)} kondisyon puanı</Text>
+      <Card style={styles.streakCard}>
+        <View style={styles.streakBadge}><Text style={styles.streakNumber}>{longestStreak}</Text></View>
+        <View style={styles.streakCopy}>
+          <Text style={styles.streakTitle}>{t('Your longest goal streak')}</Text>
+          <Text style={styles.streakDetail}>{t('Total number of consecutive days you kept your rhythm')}</Text>
         </View>
-        <Pressable onPress={() => { const fed = feedBroccoli(1); if (fed) void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success); }} style={styles.feedButton}>
-          <Text style={styles.feedText}>Besle</Text>
-        </Pressable>
       </Card>
       <View style={styles.quickRow}>
-        <Pressable onPress={() => router.push('/store')} style={styles.quickButton}><Text style={styles.quickIcon}>◇</Text><Text style={styles.quickText}>Mağaza</Text></Pressable>
-        <Pressable onPress={() => router.push('/wardrobe')} style={styles.quickButton}><Text style={styles.quickIcon}>◆</Text><Text style={styles.quickText}>Kostümler</Text></Pressable>
-        <Pressable onPress={() => router.push('/stats')} style={styles.quickButton}><Text style={styles.quickIcon}>▥</Text><Text style={styles.quickText}>Geçmiş</Text></Pressable>
+        <Pressable onPress={() => router.push('/stats')} style={styles.quickButton}><Text style={styles.quickIcon}>▥</Text><Text style={styles.quickText}>{t('History')}</Text></Pressable>
+        <Pressable onPress={() => router.push('/achievements')} style={styles.quickButton}><Text style={styles.quickIcon}>★</Text><Text style={styles.quickText}>{t('Achievements')}</Text></Pressable>
+        <Pressable onPress={() => router.push('/settings/goal')} style={styles.quickButton}><Text style={styles.quickIcon}>◎</Text><Text style={styles.quickText}>{t('Goal')}</Text></Pressable>
       </View>
     </Screen>
   );
 }
 
-const styles = StyleSheet.create({
-  balance: { minWidth: 68, height: 42, paddingHorizontal: spacing.md, borderRadius: radii.pill, backgroundColor: colors.broccoliLight, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm },
-  broccoli: { color: colors.broccoli, fontSize: 16 },
-  balanceText: { ...typography.label, color: colors.broccoliDark },
-  heroCard: { alignItems: 'center', gap: spacing.md },
-  ringWrap: { height: 240, alignItems: 'center', justifyContent: 'center' },
-  stepCopy: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm },
-  stepCount: { ...typography.display, color: colors.ink },
+const createStyles = (colors: AppColors) => StyleSheet.create({
+  heroCard: { alignItems: 'center', overflow: 'hidden' },
+  mascotVisual: { width: '100%', maxWidth: 410, alignSelf: 'center', position: 'relative' },
+  mascotBadge: { position: 'absolute', left: spacing.md, bottom: spacing.md, minHeight: 34, justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: radii.pill, backgroundColor: colors.paper },
+  mascotBadgeText: { ...typography.label, color: colors.brandGreenDark },
+  heroCopy: { width: '100%', gap: spacing.md, padding: spacing.xxl },
+  stepSummary: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: spacing.md },
+  stepValueGroup: { flexDirection: 'row', alignItems: 'baseline', flexShrink: 1, gap: spacing.sm },
+  stepValue: { ...typography.display, color: colors.ink, maxWidth: 190 },
+  stepUnit: { ...typography.bodyStrong, color: colors.inkMuted },
+  stageBar: { width: '100%', flexDirection: 'row', gap: spacing.xs },
+  stageSegment: { flex: 1, height: 8, borderRadius: radii.pill, backgroundColor: colors.brandGreenLight },
+  stageSegmentActive: { backgroundColor: colors.brandGreen },
+  stageSegmentCurrent: { backgroundColor: colors.sun },
+  stageCaption: { ...typography.caption, color: colors.inkMuted },
+  goalRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.md },
   stepGoal: { ...typography.bodyStrong, color: colors.inkMuted },
-  remaining: { ...typography.label, color: colors.broccoliDark },
-  mockCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginTop: spacing.md },
-  mockCopy: { flex: 1 },
-  mockTitle: { ...typography.bodyStrong, color: colors.ink },
-  mockDetail: { ...typography.caption, color: colors.inkMuted, marginTop: spacing.xs },
-  mockNotice: { ...typography.label, color: colors.broccoliDark, marginTop: spacing.sm },
-  mockButton: { minHeight: 44, minWidth: 112, paddingHorizontal: spacing.md, alignItems: 'center', justifyContent: 'center', borderRadius: radii.pill, backgroundColor: colors.broccoli },
-  mockButtonText: { ...typography.label, color: colors.white },
-  bodyStageCard: { gap: spacing.md, marginTop: spacing.md },
-  bodyStageHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  bodyStageEyebrow: { ...typography.overline, color: colors.broccoli },
-  bodyStageTitle: { ...typography.h3, color: colors.ink, marginTop: spacing.xs },
-  bodyStageValue: { ...typography.h2, color: colors.broccoliDark },
-  stageTrack: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  stageDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.lineStrong },
-  stageDotActive: { width: 15, height: 15, borderRadius: 8, backgroundColor: colors.broccoli },
-  bodyStageMessage: { ...typography.caption, color: colors.inkMuted },
+  remaining: { ...typography.label, color: colors.brandGreenDark, textAlign: 'right' },
   statsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
   stat: { width: '47%' },
-  levelCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginTop: spacing.xl },
-  levelBadge: { width: 50, height: 50, borderRadius: 25, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.sunLight },
-  levelNumber: { ...typography.h2, color: colors.ink },
-  levelCopy: { flex: 1 },
-  levelTitle: { ...typography.bodyStrong, color: colors.ink },
-  levelDetail: { ...typography.caption, color: colors.inkMuted, marginTop: spacing.xs },
-  feedButton: { minHeight: 40, justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: radii.pill, backgroundColor: colors.broccoliMist },
-  feedText: { ...typography.label, color: colors.broccoliDark },
+  streakCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginTop: spacing.xl },
+  streakBadge: { width: 50, height: 50, borderRadius: 25, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.sunLight },
+  streakNumber: { ...typography.h2, color: colors.ink },
+  streakCopy: { flex: 1 },
+  streakTitle: { ...typography.bodyStrong, color: colors.ink },
+  streakDetail: { ...typography.caption, color: colors.inkMuted, marginTop: spacing.xs },
   quickRow: { flexDirection: 'row', gap: spacing.md, paddingTop: spacing.xl },
   quickButton: { flex: 1, minHeight: 82, alignItems: 'center', justifyContent: 'center', gap: spacing.sm, borderRadius: radii.lg, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.paper },
-  quickIcon: { ...typography.h3, color: colors.broccoli },
+  quickIcon: { ...typography.h3, color: colors.brandGreen },
   quickText: { ...typography.caption, color: colors.ink },
 });

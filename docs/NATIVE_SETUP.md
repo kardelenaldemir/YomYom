@@ -27,8 +27,8 @@ doğrulanmalıdır.
 Uygulama açılır açılmaz izin istemeyin. Önce şu açıklamayı onboarding ekranında
 gösterin:
 
-> YomYom'un seninle birlikte gelişebilmesi için günlük adım sayına erişmemiz
-> gerekiyor.
+> Günlük adım sayını otomatik takip edebilmek için hareket ve fitness
+> verilerine erişmemiz gerekiyor.
 
 Ardından:
 
@@ -124,7 +124,7 @@ setHealthConnectStepAdapter(adapter);
 
 Adaptör sözleşmesi manuel girilmiş Health Connect kayıtlarını kabul etmez.
 Kullanılan native paket kayıt yöntemi/kaynak metadata'sını ayıramıyorsa o paket
-güvenilir ödül kaynağı olarak bağlanmamalıdır. Health Connect native kod
+güvenilir adım kaynağı olarak bağlanmamalıdır. Health Connect native kod
 gerektirdiği için development/production build ile fiziksel cihazda test edilir.
 
 ### Gün, saat dilimi ve saat değişiklikleri
@@ -137,9 +137,8 @@ Gün anahtarları UTC değil cihazın yerel takvimine göre üretilir. Hook:
   eder.
 
 iOS ve Health Connect toplamları yenilemede kaynaktan tekrar okunur. Android
-foreground fallback önceki günün toplamını yeni güne taşımaz. Cihaz saatini
-geriye/ileriye alma nedeniyle ödül tekrarını engelleme ayrıca veri/store
-katmanındaki benzersiz tarih + adım aralığı işlem kayıtlarıyla uygulanmalıdır.
+foreground fallback önceki günün toplamını yeni güne taşımaz. Veri/store katmanı
+aynı tarih ve adım aralığının tekrar işlenmesini engellemelidir.
 
 ## Bildirimler
 

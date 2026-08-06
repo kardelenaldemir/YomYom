@@ -8,7 +8,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { colors, spacing, typography } from '@/theme';
+import { spacing, typography, useAppTheme, type AppColors } from '@/theme';
 
 export interface SectionHeaderProps {
   title: string;
@@ -29,6 +29,8 @@ export function SectionHeader({
   trailing,
   style,
 }: SectionHeaderProps) {
+  const { colors } = useAppTheme();
+  const styles = createStyles(colors);
   return (
     <View style={[styles.root, style]}>
       {leading ? <View style={styles.leading}>{leading}</View> : null}
@@ -53,7 +55,7 @@ export function SectionHeader({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: AppColors) => StyleSheet.create({
   root: {
     width: '100%',
     minHeight: 38,
@@ -80,10 +82,9 @@ const styles = StyleSheet.create({
   },
   action: {
     ...typography.label,
-    color: colors.broccoli,
+    color: colors.brandGreen,
   },
   actionPressed: {
     opacity: 0.58,
   },
 });
-

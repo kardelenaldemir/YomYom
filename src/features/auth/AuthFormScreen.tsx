@@ -2,8 +2,9 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { AppHeader, Card, PrimaryButton, Screen, YomYomCharacter } from '@/components/yomyom';
-import { colors, radii, spacing, typography } from '@/theme';
+import { AppHeader, Card, PrimaryButton, Screen } from '@/components/yomyom';
+import { useI18n } from '@/i18n';
+import { radii, spacing, typography, useAppTheme, type AppColors } from '@/theme';
 
 export type AuthMode = 'login' | 'register' | 'forgot';
 export interface AuthValues { name: string; email: string; password: string }
@@ -11,27 +12,32 @@ export interface AuthFormScreenProps {
   mode: AuthMode;
   loading?: boolean;
   error?: string | null;
+  /** Hata değil ama bildirilmesi gereken sonuç (örn. "e-postanı onayla"). */
+  notice?: string | null;
   onSubmit: (values: AuthValues) => Promise<void> | void;
 }
 
 const copy = {
-  login: ['Yeniden merhaba', 'Yürüyüşe kaldığın yerden devam et', 'Adımların ve YomYom’un seni bekliyor.', 'Giriş yap'],
-  register: ['İlk adım', 'YomYom ile yürümeye başla', 'Hedefini seç, yürüdükçe birlikte gelişin.', 'Hesap oluştur'],
-  forgot: ['Şifre yardımı', 'Şifreni birlikte yenileyelim', 'Hesabında kullandığın e-posta adresini yaz.', 'Bağlantıyı gönder'],
+  login: ['Welcome back', 'Continue your walk where you left off', 'Your steps and goals are waiting for you.', 'Log in'],
+  register: ['First step', 'Start tracking your walks', 'Choose your goal and follow your progress regularly.', 'Create account'],
+  forgot: ['Password help', 'Let’s reset your password', 'Enter the email address you use for your account.', 'Send link'],
 } as const;
 
-export function AuthFormScreen({ mode, loading, error, onSubmit }: AuthFormScreenProps) {
+export function AuthFormScreen({ mode, loading, error, notice, onSubmit }: AuthFormScreenProps) {
+  const { colors } = useAppTheme();
+  const { t, localizeError } = useI18n();
+  const styles = createStyles(colors);
   const [values, setValues] = useState<AuthValues>({ name: '', email: '', password: '' });
   const [submitted, setSubmitted] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
-  const [eyebrow, title, subtitle, button] = copy[mode];
+  const [eyebrowKey, titleKey, subtitleKey, buttonKey] = copy[mode];
   const emailValid = /\S+@\S+\.\S+/.test(values.email.trim());
   const valid = emailValid && (mode === 'forgot' || values.password.length >= 6) && (mode !== 'register' || values.name.trim().length >= 2);
 
   const submit = async () => {
     setSubmitted(true);
     if (!valid) {
-      setLocalError('Alanları kontrol et. Şifren en az 6 karakter olmalı.');
+      setLocalError(t('Check the fields. Your password must be at least 6 characters.'));
       return;
     }
     setLocalError(null);
@@ -47,32 +53,32 @@ export function AuthFormScreen({ mode, loading, error, onSubmit }: AuthFormScree
     <Screen scroll>
       <View style={styles.top}>
         <Pressable onPress={() => router.back()} style={styles.back}>
-          <Text style={styles.backText}>Geri</Text>
+          <Text style={styles.backText}>{t('Back')}</Text>
         </Pressable>
-        <YomYomCharacter level={1} state='waving' size={72} />
+        <Text style={styles.brand}>YomYom</Text>
       </View>
-      <AppHeader eyebrow={eyebrow} title={title} subtitle={subtitle} />
+      <AppHeader eyebrow={t(eyebrowKey)} title={t(titleKey)} subtitle={t(subtitleKey)} />
       <Card style={styles.card}>
         {mode === 'register' ? (
-          <Field label='Adın' value={values.name} onChangeText={(name) => setValues({ ...values, name })} />
+          <Field label={t('Name')} value={values.name} onChangeText={(name) => setValues({ ...values, name })} />
         ) : null}
-        <Field label='E-posta' value={values.email} onChangeText={(email) => setValues({ ...values, email })} />
+        <Field isEmail label={t('Email')} value={values.email} onChangeText={(email) => setValues({ ...values, email })} />
         {mode !== 'forgot' ? (
-          <Field label='Şifre' value={values.password} secureTextEntry onChangeText={(password) => setValues({ ...values, password })} />
+          <Field label={t('Password')} value={values.password} secureTextEntry onChangeText={(password) => setValues({ ...values, password })} />
         ) : null}
         {mode === 'login' ? (
           <Pressable onPress={() => router.push('/forgot-password')}>
-            <Text style={styles.linkRight}>Şifremi unuttum</Text>
+            <Text style={styles.linkRight}>{t('I forgot my password')}</Text>
           </Pressable>
         ) : null}
-        {submitted && (localError || error) ? <Text style={styles.error}>{localError ?? error}</Text> : null}
-        <PrimaryButton disabled={!valid} label={button} loading={loading} onPress={() => void submit()} size='large' />
-        {mode === 'forgot' && submitted && !localError ? <Text style={styles.success}>Adres kayıtlıysa bağlantı gönderildi.</Text> : null}
+        {submitted && (localError || error) ? <Text style={styles.error}>{localError ?? localizeError(error ?? '')}</Text> : null}
+        <PrimaryButton disabled={!valid} label={t(buttonKey)} loading={loading} onPress={() => void submit()} size='large' />
+        {notice ? <Text style={styles.success}>{localizeError(notice)}</Text> : null}
       </Card>
       {mode !== 'forgot' ? (
         <Footer
-          text={mode === 'login' ? 'Henüz hesabın yok' : 'Zaten hesabın var'}
-          link={mode === 'login' ? 'Hesap oluştur' : 'Giriş yap'}
+          text={mode === 'login' ? t('Don’t have an account yet') : t('Already have an account')}
+          link={mode === 'login' ? t('Create account') : t('Log in')}
           onPress={openAlternate}
         />
       ) : null}
@@ -85,17 +91,21 @@ interface FieldProps {
   value: string;
   onChangeText: (value: string) => void;
   secureTextEntry?: boolean;
+  isEmail?: boolean;
 }
 
-function Field({ label, value, onChangeText, secureTextEntry }: FieldProps) {
+function Field({ label, value, onChangeText, secureTextEntry, isEmail = false }: FieldProps) {
+  const { colors } = useAppTheme();
+  const { t } = useI18n();
+  const styles = createStyles(colors);
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
       <TextInput
-        autoCapitalize={label === 'E-posta' ? 'none' : 'sentences'}
-        keyboardType={label === 'E-posta' ? 'email-address' : 'default'}
+        autoCapitalize={isEmail ? 'none' : 'sentences'}
+        keyboardType={isEmail ? 'email-address' : 'default'}
         onChangeText={onChangeText}
-        placeholder={`${label} yaz`}
+        placeholder={t('Enter {field}', { field: label })}
         placeholderTextColor={colors.inkFaint}
         secureTextEntry={secureTextEntry}
         style={styles.input}
@@ -106,6 +116,8 @@ function Field({ label, value, onChangeText, secureTextEntry }: FieldProps) {
 }
 
 function Footer({ text, link, onPress }: { text: string; link: string; onPress: () => void }) {
+  const { colors } = useAppTheme();
+  const styles = createStyles(colors);
   return (
     <View style={styles.footer}>
       <Text style={styles.footerText}>{text}</Text>
@@ -114,7 +126,7 @@ function Footer({ text, link, onPress }: { text: string; link: string; onPress: 
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: AppColors) => StyleSheet.create({
   top: {
     minHeight: 74,
     flexDirection: 'row',
@@ -132,6 +144,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.paper,
   },
   backText: { ...typography.label, color: colors.ink },
+  brand: { ...typography.h3, color: colors.brandGreenDark },
   card: { gap: spacing.lg, marginTop: spacing.md },
   field: { gap: spacing.sm },
   label: { ...typography.label, color: colors.ink },
@@ -145,15 +158,15 @@ const styles = StyleSheet.create({
     color: colors.ink,
     paddingHorizontal: spacing.lg,
   },
-  linkRight: { ...typography.label, color: colors.broccoliDark, textAlign: 'right' },
+  linkRight: { ...typography.label, color: colors.brandGreenDark, textAlign: 'right' },
   error: {
     ...typography.caption,
-    color: '#A73737',
-    backgroundColor: '#FFE8E8',
+    color: colors.rose,
+    backgroundColor: colors.peachLight,
     padding: spacing.md,
     borderRadius: radii.sm,
   },
-  success: { ...typography.caption, color: colors.broccoliDark, textAlign: 'center' },
+  success: { ...typography.caption, color: colors.brandGreenDark, textAlign: 'center' },
   footer: {
     flexDirection: 'row',
     justifyContent: 'center',
@@ -161,5 +174,5 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xl,
   },
   footerText: { ...typography.body, color: colors.inkMuted },
-  link: { ...typography.bodyStrong, color: colors.broccoliDark },
+  link: { ...typography.bodyStrong, color: colors.brandGreenDark },
 });

@@ -84,6 +84,8 @@ export interface HealthConnectStepAdapter {
    * Implementations must never include manually entered step records.
    */
   readStepCount(start: Date, end: Date): Promise<number>;
+  /** Opens the Health Connect app so the user can review/revoke access. */
+  openSettings?(): void;
 }
 
 export type StepTrackingErrorCode =

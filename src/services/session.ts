@@ -108,8 +108,8 @@ function validateSession(session: SecureSession): SecureSession {
 }
 
 /**
- * Stores only authentication material. Profile, step, reward, and character
- * data belong in their own persistence/sync layers.
+ * Stores only authentication material. Profile and step data belong in their
+ * own persistence/sync layers.
  */
 export async function saveSecureSession(
   session: SecureSession,

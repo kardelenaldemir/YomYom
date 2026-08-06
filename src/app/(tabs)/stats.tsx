@@ -2,11 +2,14 @@ import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AppHeader, Card, ProgressBar, Screen, SectionHeader, StatPill } from '@/components/yomyom';
+import { useI18n } from '@/i18n';
 import { useStepStore } from '@/stores';
-import { colors, radii, spacing, typography } from '@/theme';
-import { formatDistance, formatNumber } from '@/utils/format';
+import { radii, spacing, typography, useAppTheme, type AppColors } from '@/theme';
 
 export default function StatsRoute() {
+  const { colors } = useAppTheme();
+  const { locale, t, formatDistance, formatNumber } = useI18n();
+  const styles = createStyles(colors);
   const history = useStepStore((state) => state.history);
   const today = useStepStore((state) => state.today);
   const streak = useStepStore((state) => state.streak);
@@ -24,20 +27,20 @@ export default function StatsRoute() {
 
   return (
     <Screen scroll>
-      <AppHeader eyebrow='Yürüyüş geçmişin' title='İstatistikler' subtitle='Küçük adımların zamanla nasıl büyük bir ritme dönüştüğünü gör.' />
+      <AppHeader eyebrow={t('Your walking history')} title={t('Statistics')} subtitle={t('See how small steps grow into a strong rhythm over time.')} />
       <View style={styles.summary}>
-        <StatPill label='Toplam adım' value={formatNumber(totalSteps)} tone='green' style={styles.stat} />
-        <StatPill label='Günlük ortalama' value={formatNumber(average)} tone='sky' style={styles.stat} />
-        <StatPill label='En yüksek gün' value={formatNumber(best)} tone='sun' style={styles.stat} />
-        <StatPill label='Toplam mesafe' value={formatDistance(records.reduce((sum, item) => sum + item.distance, 0))} tone='peach' style={styles.stat} />
+        <StatPill label={t('Total steps')} value={formatNumber(totalSteps)} tone='green' style={styles.stat} />
+        <StatPill label={t('Daily average')} value={formatNumber(average)} tone='sky' style={styles.stat} />
+        <StatPill label={t('Best day')} value={formatNumber(best)} tone='sun' style={styles.stat} />
+        <StatPill label={t('Total distance')} value={formatDistance(records.reduce((sum, item) => sum + item.distance, 0))} tone='peach' style={styles.stat} />
       </View>
       <SectionHeader
-        title='Adım grafiği'
+        title={t('Step chart')}
         trailing={
           <View style={styles.segmented}>
             {[7, 30].map((value) => (
               <Pressable key={value} onPress={() => setRange(value as 7 | 30)} style={[styles.segment, range === value && styles.segmentActive]}>
-                <Text style={[styles.segmentText, range === value && styles.segmentTextActive]}>{value}G</Text>
+                <Text style={[styles.segmentText, range === value && styles.segmentTextActive]}>{t('{count}D', { count: value })}</Text>
               </Pressable>
             ))}
           </View>
@@ -50,25 +53,25 @@ export default function StatsRoute() {
             return (
               <View key={record.date} style={styles.barColumn}>
                 <View style={styles.barTrack}><View style={[styles.barFill, { height: `${Math.max(6, ratio * 100)}%` }]} /></View>
-                <Text style={styles.barLabel}>{new Date(`${record.date}T12:00:00`).toLocaleDateString('tr-TR', { weekday: 'narrow' })}</Text>
+                <Text style={styles.barLabel}>{new Date(`${record.date}T12:00:00`).toLocaleDateString(locale, { weekday: 'narrow' })}</Text>
               </View>
             );
-          }) : <Text style={styles.empty}>İlk yürüyüşünden sonra grafik burada oluşacak.</Text>}
+          }) : <Text style={styles.empty}>{t('Your chart will appear here after your first walk.')}</Text>}
         </View>
       </Card>
-      <SectionHeader title='Süreklilik' />
+      <SectionHeader title={t('Consistency')} />
       <Card variant='sun' style={styles.streakCard}>
         <Text style={styles.streakIcon}>🔥</Text>
         <View style={styles.streakCopy}>
-          <Text style={styles.streakValue}>{streak.currentDaily} günlük seri</Text>
-          <Text style={styles.streakDetail}>En uzun serin {streak.longestDaily} gün · {completed} hedef tamamlandı</Text>
+          <Text style={styles.streakValue}>{t('{count}-day streak', { count: streak.currentDaily })}</Text>
+          <Text style={styles.streakDetail}>{t('Your longest streak is {days} days · {count} goals completed', { days: streak.longestDaily, count: completed })}</Text>
         </View>
       </Card>
-      <SectionHeader title='Son günler' subtitle='Hedefini tamamladığın günler yeşil görünür.' />
+      <SectionHeader title={t('Recent days')} subtitle={t('Days when you complete your goal appear in green.')} />
       <Card style={styles.calendar}>
         {records.slice(-14).map((record) => (
           <View key={record.date} style={styles.dayRow}>
-            <Text style={styles.dayDate}>{new Date(`${record.date}T12:00:00`).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' })}</Text>
+            <Text style={styles.dayDate}>{new Date(`${record.date}T12:00:00`).toLocaleDateString(locale, { day: 'numeric', month: 'short' })}</Text>
             <View style={styles.dayProgress}><ProgressBar value={record.stepCount} max={record.goal} size='small' animated={false} /></View>
             <Text style={[styles.dayValue, record.stepCount >= record.goal && styles.dayComplete]}>{formatNumber(record.stepCount)}</Text>
           </View>
@@ -78,19 +81,19 @@ export default function StatsRoute() {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: AppColors) => StyleSheet.create({
   summary: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
   stat: { width: '47%' },
   segmented: { flexDirection: 'row', padding: 3, borderRadius: radii.pill, backgroundColor: colors.creamDeep },
   segment: { paddingVertical: spacing.sm, paddingHorizontal: spacing.md, borderRadius: radii.pill },
-  segmentActive: { backgroundColor: colors.broccoli },
+  segmentActive: { backgroundColor: colors.brandGreen },
   segmentText: { ...typography.caption, color: colors.inkMuted },
   segmentTextActive: { color: colors.white },
   chartCard: { minHeight: 230 },
   chart: { minHeight: 185, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-around', gap: spacing.sm },
   barColumn: { flex: 1, height: 175, alignItems: 'center', justifyContent: 'flex-end', gap: spacing.sm },
   barTrack: { width: '72%', flex: 1, justifyContent: 'flex-end', borderRadius: radii.pill, backgroundColor: colors.creamDeep, overflow: 'hidden' },
-  barFill: { width: '100%', borderRadius: radii.pill, backgroundColor: colors.broccoli },
+  barFill: { width: '100%', borderRadius: radii.pill, backgroundColor: colors.brandGreen },
   barLabel: { ...typography.caption, color: colors.inkMuted },
   empty: { ...typography.body, color: colors.inkMuted, alignSelf: 'center', textAlign: 'center' },
   streakCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
@@ -103,5 +106,5 @@ const styles = StyleSheet.create({
   dayDate: { ...typography.caption, color: colors.inkMuted, width: 52 },
   dayProgress: { flex: 1 },
   dayValue: { ...typography.caption, color: colors.ink, width: 58, textAlign: 'right' },
-  dayComplete: { color: colors.broccoliDark, fontWeight: '800' },
+  dayComplete: { color: colors.brandGreenDark, fontWeight: '800' },
 });

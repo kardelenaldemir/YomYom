@@ -44,7 +44,7 @@ function createLocalUser(
   return {
     id: `user:${idSeed}`,
     email: normalizeEmail(email),
-    displayName: displayName.trim() || email.split('@')[0] || 'YomYom Dostu',
+    displayName: displayName.trim() || email.split('@')[0] || 'Yürüyüş Kullanıcısı',
     createdAt: now,
     updatedAt: now,
     lastLoginAt: now,
@@ -68,6 +68,12 @@ export interface AuthStore {
   };
   signOut: () => Promise<void>;
   deleteAccount: () => Promise<void>;
+  resetPassword: (email: string) => Promise<void>;
+  /**
+   * Şifre-sıfırlama deep link akışı gibi normal signIn/register dışında bir
+   * oturum kurulduğunda kullanılır; sağlayıcıyı tekrar çağırmaz.
+   */
+  adoptAuthenticatedUser: (user: User, accessToken?: string) => void;
   clearError: () => void;
   setHasHydrated: (value: boolean) => void;
 }
@@ -171,8 +177,9 @@ export const useAuthStore = create<AuthStore>()(
       deleteAccount: async () => {
         set({ isLoading: true, error: null });
         try {
+          // Sunucu tarafı silme başarısız olursa yerel oturumu temizlemiyoruz;
+          // aksi halde kullanıcı "silindi" sanır ama hesap sunucuda durur.
           await configuredAuthProvider?.deleteAccount?.();
-        } finally {
           set({
             user: null,
             accessToken: null,
@@ -180,7 +187,37 @@ export const useAuthStore = create<AuthStore>()(
             isLoading: false,
           });
           useUserStore.getState().clearUser();
+        } catch (error) {
+          const message =
+            error instanceof Error ? error.message : 'Hesap silinemedi.';
+          set({ isLoading: false, error: message });
+          throw error;
         }
+      },
+      resetPassword: async (email) => {
+        set({ isLoading: true, error: null });
+        try {
+          // Sağlayıcı yoksa (yerel geliştirme modu) sessizce başarılı sayılır;
+          // gerçek backend'de de adres kayıtlı değilse aynı davranış olur
+          // (kullanıcı numaralandırmasını önlemek için).
+          await configuredAuthProvider?.resetPassword?.(email);
+          set({ isLoading: false });
+        } catch (error) {
+          const message =
+            error instanceof Error ? error.message : 'Bağlantı gönderilemedi.';
+          set({ isLoading: false, error: message });
+          throw error;
+        }
+      },
+      adoptAuthenticatedUser: (user, accessToken) => {
+        set({
+          user,
+          accessToken: accessToken ?? null,
+          isAuthenticated: true,
+          isLoading: false,
+          error: null,
+        });
+        useUserStore.getState().setUser(user);
       },
       clearError: () => set({ error: null }),
       setHasHydrated: (hasHydrated) => set({ hasHydrated }),

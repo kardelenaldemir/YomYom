@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
-import { colors, layout, spacing } from '@/theme';
+import { layout, spacing, useAppTheme } from '@/theme';
 
 export interface ScreenProps {
   children: ReactNode;
@@ -36,13 +36,15 @@ export function Screen({
   children,
   scroll = false,
   edges = ['top', 'left', 'right'],
-  backgroundColor = colors.cream,
+  backgroundColor,
   noPadding = false,
   style,
   contentContainerStyle,
   scrollViewProps,
   testID,
 }: ScreenProps) {
+  const { colors } = useAppTheme();
+  const resolvedBackgroundColor = backgroundColor ?? colors.cream;
   const contentStyle = [
     styles.content,
     noPadding && styles.contentWithoutPadding,
@@ -52,7 +54,7 @@ export function Screen({
   return (
     <SafeAreaView
       edges={edges}
-      style={[styles.safeArea, { backgroundColor }, style]}
+      style={[styles.safeArea, { backgroundColor: resolvedBackgroundColor }, style]}
       testID={testID}
     >
       {scroll ? (

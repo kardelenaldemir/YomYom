@@ -19,7 +19,9 @@ function createDefaultPreferences(
 ): NotificationPreference {
   return {
     userId,
-    enabled: true,
+    // Sistem izni alınmadan ana anahtar açık görünmemeli. Kullanıcının alt
+    // tercihleri hazır tutulur ve ana anahtar açıldığında planlanır.
+    enabled: false,
     goalReminders: true,
     progressUpdates: true,
     streakReminders: true,

@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>YomYom — Gizlilik Politikası</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --ink: #1c2a20;
+    --ink-muted: #5b6a5f;
+    --paper: #fffdf6;
+    --line: #e7e1d3;
+    --brand: #27714b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ink: #eef2ec;
+      --ink-muted: #a9b3ac;
+      --paper: #14201a;
+      --line: #2a3830;
+      --brand: #6fcf9a;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.6;
+  }
+  main {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  h1 {
+    font-size: 28px;
+    margin-bottom: 4px;
+  }
+  .updated {
+    color: var(--ink-muted);
+    font-size: 14px;
+    margin-bottom: 40px;
+  }
+  h2 {
+    font-size: 19px;
+    margin-top: 40px;
+    margin-bottom: 12px;
+    color: var(--brand);
+  }
+  p, li { color: var(--ink); }
+  ul { padding-left: 20px; }
+  li { margin-bottom: 6px; }
+  a { color: var(--brand); }
+  .box {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 16px 20px;
+    margin: 24px 0;
+    background: color-mix(in srgb, var(--brand) 6%, transparent);
+  }
+  footer {
+    margin-top: 56px;
+    padding-top: 24px;
+    border-top: 1px solid var(--line);
+    color: var(--ink-muted);
+    font-size: 14px;
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>YomYom Gizlilik Politikası</h1>
+  <p class="updated">Son güncelleme: 5 Ağustos 2026</p>
+
+  <p>
+    Bu gizlilik politikası, YomYom mobil uygulamasının (“YomYom”, “uygulama”)
+    hangi verileri topladığını, bu verileri neden kullandığını, nerede
+    sakladığını ve kullanıcı olarak hangi haklara sahip olduğunu açıklar.
+  </p>
+
+  <div class="box">
+    Adımların satılmaz. Reklam profili oluşturulmaz. İzin vermeden okunmaz.
+  </div>
+
+  <h2>1. Topladığımız veriler</h2>
+  <ul>
+    <li><strong>Hesap bilgileri:</strong> e-posta adresin ve şifren (şifrelenmiş/hash'lenmiş biçimde; düz metin olarak bize hiç ulaşmaz).</li>
+    <li><strong>Hareket verisi:</strong> günlük adım sayısı, yaklaşık mesafe, aktif süre.</li>
+    <li><strong>İlerleme verisi:</strong> günlük adım hedefin, yürüyüş serin, açtığın başarımlar.</li>
+    <li><strong>Sağlık kaynağı verisi (Android):</strong> izin verirsen, cihazının adım sensörü ya da Android Health Connect üzerinden okunan adım kayıtları.</li>
+  </ul>
+  <p>Konum, isim, telefon numarası, ödeme bilgisi ya da reklam kimliği toplamıyoruz.</p>
+
+  <h2>2. Bu verileri neden kullanıyoruz?</h2>
+  <ul>
+    <li>Hesabına giriş yapabilmen ve hesabını yönetebilmen için.</li>
+    <li>Günlük adım hedefini, istatistiklerini ve başarımlarını hesaplamak için.</li>
+    <li>Şifreni unuttuğunda hesabını geri kazanmanı sağlamak için.</li>
+  </ul>
+  <p>Verilerini reklam, profil oluşturma ya da üçüncü taraf pazarlama amacıyla kullanmıyoruz.</p>
+
+  <h2>3. Verilerin saklandığı yer</h2>
+  <p>
+    Yürüyüş geçmişi, hedefler ve başarımlar <strong>cihazının kendisinde</strong>, uygulamanın
+    yerel depolama alanında saklanır. Hesap bilgilerin (e-posta, şifre) kimlik
+    doğrulama altyapımız olan <strong>Supabase</strong> üzerinde, endüstri standardı
+    şifreleme ile sunucu tarafında saklanır. Supabase burada yalnızca bir veri
+    işleyen (data processor) olarak hizmet verir; verilerini kendi amaçları için
+    kullanmaz.
+  </p>
+
+  <h2>4. Android Health Connect</h2>
+  <p>
+    Uygulama kapalıyken ya da arka plandayken atılan adımları ve geçmiş günleri
+    okuyabilmek için, açıkça izin verirsen Android'in Health Connect platformunu
+    kullanabiliriz. Bu izin, uygulamanın genel hareket izninden ayrıdır ve
+    Health Connect uygulaması üzerinden istediğin zaman geri alabilirsin. İzni
+    geri çektiğinde uygulama yeni adımlara erişemez.
+  </p>
+
+  <h2>5. Kimlerle paylaşıyoruz?</h2>
+  <p>
+    Verilerini satmıyoruz, reklam şirketleriyle paylaşmıyoruz. Uygulamanın
+    çalışması için gerekli altyapı sağlayıcılarımız (Supabase — kimlik
+    doğrulama ve veritabanı) dışında hiçbir üçüncü tarafla veri paylaşımı
+    yapılmaz.
+  </p>
+
+  <h2>6. Ne kadar süre saklıyoruz?</h2>
+  <p>
+    Verilerin, hesabın var olduğu sürece saklanır. Uygulama içindeki
+    <em>Hesabı ve verileri sil</em> ekranından hem cihazındaki hem sunucudaki
+    verilerini kalıcı olarak silebilirsin. Bu işlem geri alınamaz.
+  </p>
+
+  <h2>7. Haklarınız</h2>
+  <p>6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) ve ilgili mevzuat kapsamında şu haklara sahipsin:</p>
+  <ul>
+    <li>Verilerinin işlenip işlenmediğini öğrenme,</li>
+    <li>İşlenen verilerin bir kopyasını talep etme,</li>
+    <li>Eksik ya da yanlış verilerin düzeltilmesini isteme,</li>
+    <li>Verilerinin silinmesini ya da yok edilmesini talep etme.</li>
+  </ul>
+  <p>
+    Silme hakkını doğrudan uygulama içinden kullanabilirsin; diğer talepler
+    için aşağıdaki iletişim adresinden bize ulaşabilirsin.
+  </p>
+
+  <h2>8. Değişiklikler</h2>
+  <p>
+    Bu politikada değişiklik yaptığımızda bu sayfadaki “son güncelleme”
+    tarihini güncelleriz. Önemli değişikliklerde uygulama içinden ayrıca
+    bilgilendirme yaparız.
+  </p>
+
+  <h2>9. İletişim</h2>
+  <p>Sorularınız için: <strong>[DESTEK E-POSTASI EKLENECEK]</strong></p>
+
+  <footer>
+    YomYom — Yürüyüş ve adım takibi uygulaması
+  </footer>
+</main>
+</body>
+</html>

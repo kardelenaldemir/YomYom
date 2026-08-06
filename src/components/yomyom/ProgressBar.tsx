@@ -9,7 +9,8 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { colors, motion, radii, spacing, typography } from '@/theme';
+import { useI18n } from '@/i18n';
+import { motion, radii, spacing, typography, useAppTheme, type AppColors } from '@/theme';
 
 export interface ProgressBarProps {
   value: number;
@@ -39,12 +40,17 @@ export function ProgressBar({
   valueLabel,
   showPercentage = false,
   size = 'medium',
-  color = colors.broccoli,
-  trackColor = colors.broccoliLight,
+  color,
+  trackColor,
   animated = true,
   accessibilityLabel,
   style,
 }: ProgressBarProps) {
+  const { colors } = useAppTheme();
+  const { formatPercent } = useI18n();
+  const styles = createStyles(colors);
+  const resolvedColor = color ?? colors.brandGreen;
+  const resolvedTrackColor = trackColor ?? colors.brandGreenLight;
   const progress = normalize(value, max);
   const [animatedProgress] = useState(() => new Animated.Value(progress));
 
@@ -66,7 +72,7 @@ export function ProgressBar({
 
   const percentage = Math.round(progress * 100);
   const resolvedValueLabel =
-    valueLabel ?? (showPercentage ? `%${percentage}` : undefined);
+    valueLabel ?? (showPercentage ? formatPercent(percentage) : undefined);
 
   return (
     <View style={[styles.root, style]}>
@@ -85,18 +91,18 @@ export function ProgressBar({
           min: 0,
           max: Math.max(max, 0),
           now: Math.max(0, Math.min(value, Math.max(max, 0))),
-          text: `%${percentage}`,
+          text: formatPercent(percentage),
         }}
         style={[
           styles.track,
           heightStyles[size],
-          { backgroundColor: trackColor },
+          { backgroundColor: resolvedTrackColor },
         ]}
       >
         <Animated.View
           style={[
             styles.fill,
-            { backgroundColor: color },
+            { backgroundColor: resolvedColor },
             {
               width: animatedProgress.interpolate({
                 inputRange: [0, 1],
@@ -116,7 +122,7 @@ const heightStyles = StyleSheet.create({
   large: { height: 16 },
 });
 
-const styles = StyleSheet.create({
+const createStyles = (colors: AppColors) => StyleSheet.create({
   root: {
     width: '100%',
     gap: spacing.sm,

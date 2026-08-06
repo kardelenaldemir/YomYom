@@ -11,12 +11,13 @@ import {
 } from 'react-native';
 
 import {
-  colors,
   layout,
   radii,
   shadows,
   spacing,
   typography,
+  useAppTheme,
+  type AppColors,
 } from '@/theme';
 
 export type PrimaryButtonVariant =
@@ -38,29 +39,29 @@ export interface PrimaryButtonProps
   style?: StyleProp<ViewStyle>;
 }
 
-const backgroundByVariant: Record<PrimaryButtonVariant, string> = {
-  primary: colors.broccoli,
-  secondary: colors.broccoliLight,
+const backgroundByVariant = (colors: AppColors): Record<PrimaryButtonVariant, string> => ({
+  primary: colors.brandGreen,
+  secondary: colors.brandGreenLight,
   peach: colors.peach,
   ghost: colors.transparent,
   danger: colors.rose,
-};
+});
 
-const foregroundByVariant: Record<PrimaryButtonVariant, string> = {
+const foregroundByVariant = (colors: AppColors): Record<PrimaryButtonVariant, string> => ({
   primary: colors.white,
-  secondary: colors.broccoliDark,
+  secondary: colors.brandGreenDark,
   peach: colors.ink,
-  ghost: colors.broccoliDark,
+  ghost: colors.brandGreenDark,
   danger: colors.white,
-};
+});
 
-const borderByVariant: Record<PrimaryButtonVariant, string> = {
-  primary: colors.broccoli,
-  secondary: '#C5E2C2',
-  peach: '#F2A37A',
+const borderByVariant = (colors: AppColors): Record<PrimaryButtonVariant, string> => ({
+  primary: colors.brandGreen,
+  secondary: colors.brandGreen,
+  peach: colors.peach,
   ghost: colors.lineStrong,
   danger: colors.rose,
-};
+});
 
 export function PrimaryButton({
   label,
@@ -75,8 +76,9 @@ export function PrimaryButton({
   accessibilityLabel,
   ...pressableProps
 }: PrimaryButtonProps) {
+  const { colors } = useAppTheme();
   const isDisabled = disabled || loading;
-  const foreground = foregroundByVariant[variant];
+  const foreground = foregroundByVariant(colors)[variant];
 
   return (
     <Pressable
@@ -89,8 +91,8 @@ export function PrimaryButton({
         styles.base,
         sizeStyles[size],
         {
-          backgroundColor: backgroundByVariant[variant],
-          borderColor: borderByVariant[variant],
+          backgroundColor: backgroundByVariant(colors)[variant],
+          borderColor: borderByVariant(colors)[variant],
         },
         variant === 'primary' && shadows.button,
         fullWidth && styles.fullWidth,

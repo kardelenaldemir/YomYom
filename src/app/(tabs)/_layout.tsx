@@ -1,20 +1,26 @@
 import { Tabs } from 'expo-router';
 import { Text, type ColorValue } from 'react-native';
 
-const tabIcon = (emoji: string, color: ColorValue) => (
-  <Text style={{ color, fontSize: 20 }}>{emoji}</Text>
+import { useI18n } from '@/i18n';
+import { useAppTheme } from '@/theme';
+
+const tabIcon = (symbol: string, color: ColorValue) => (
+  <Text style={{ color, fontSize: 20 }}>{symbol}</Text>
 );
 
 export default function AppTabsLayout() {
+  const { colors } = useAppTheme();
+  const { t } = useI18n();
+
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: '#27714B',
-        tabBarInactiveTintColor: '#8A887E',
+        tabBarActiveTintColor: colors.brandGreen,
+        tabBarInactiveTintColor: colors.inkFaint,
         tabBarStyle: {
-          backgroundColor: '#FFFDF6',
-          borderTopColor: '#E7E1D3',
+          backgroundColor: colors.paper,
+          borderTopColor: colors.line,
           height: 66,
           paddingTop: 6,
           paddingBottom: 8,
@@ -24,36 +30,29 @@ export default function AppTabsLayout() {
       <Tabs.Screen
         name='index'
         options={{
-          title: 'Bugün',
+          title: t('Today'),
           tabBarIcon: ({ color }) => tabIcon('●', color),
         }}
       />
       <Tabs.Screen
         name='stats'
         options={{
-          title: 'İstatistik',
+          title: t('Statistics'),
           tabBarIcon: ({ color }) => tabIcon('▥', color),
         }}
       />
       <Tabs.Screen
         name='achievements'
         options={{
-          title: 'Başarılar',
+          title: t('Achievements'),
           tabBarIcon: ({ color }) => tabIcon('★', color),
-        }}
-      />
-      <Tabs.Screen
-        name='wardrobe'
-        options={{
-          title: 'Dolap',
-          tabBarIcon: ({ color }) => tabIcon('◆', color),
         }}
       />
       <Tabs.Screen
         name='profile'
         options={{
-          title: 'Profil',
-          tabBarIcon: ({ color }) => tabIcon('☺', color),
+          title: t('Profile'),
+          tabBarIcon: ({ color }) => tabIcon('◎', color),
         }}
       />
     </Tabs>

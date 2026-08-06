@@ -7,7 +7,8 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { colors, fontFamilies, spacing, typography } from '@/theme';
+import { fontFamilies, spacing, typography, useAppTheme, type AppColors } from '@/theme';
+import { useI18n } from '@/i18n';
 
 export interface ProgressRingProps {
   value: number;
@@ -41,14 +42,19 @@ export function ProgressRing({
   size = 168,
   strokeWidth = 10,
   segments = 48,
-  color = colors.broccoli,
-  trackColor = colors.broccoliLight,
+  color,
+  trackColor,
   centerContent,
   showPercentage = true,
   label,
   accessibilityLabel,
   style,
 }: ProgressRingProps) {
+  const { colors } = useAppTheme();
+  const { t, formatPercent } = useI18n();
+  const styles = createStyles(colors);
+  const resolvedColor = color ?? colors.brandGreen;
+  const resolvedTrackColor = trackColor ?? colors.brandGreenLight;
   const progress = normalize(value, max);
   const safeSegments = Math.max(12, Math.min(Math.round(segments), 96));
   const filledSegments = Math.round(progress * safeSegments);
@@ -57,13 +63,13 @@ export function ProgressRing({
 
   return (
     <View
-      accessibilityLabel={accessibilityLabel ?? label ?? 'İlerleme'}
+      accessibilityLabel={accessibilityLabel ?? label ?? t('Progress')}
       accessibilityRole="progressbar"
       accessibilityValue={{
         min: 0,
         max: Math.max(max, 0),
         now: Math.max(0, Math.min(value, Math.max(max, 0))),
-        text: `%${percentage}`,
+        text: formatPercent(percentage),
       }}
       style={[styles.root, { width: size, height: size }, style]}
     >
@@ -91,7 +97,7 @@ export function ProgressRing({
               height: segmentHeight,
               borderRadius: strokeWidth,
               backgroundColor:
-                index < filledSegments ? color : trackColor,
+                index < filledSegments ? resolvedColor : resolvedTrackColor,
             }}
           />
         </View>
@@ -120,7 +126,7 @@ export function ProgressRing({
                   { fontSize: Math.max(22, size * 0.22) },
                 ]}
               >
-                %{percentage}
+                {formatPercent(percentage)}
               </Text>
             ) : null}
             {label ? (
@@ -135,7 +141,7 @@ export function ProgressRing({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: AppColors) => StyleSheet.create({
   root: {
     position: 'relative',
     alignItems: 'center',
@@ -166,4 +172,3 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
 });
-

@@ -7,7 +7,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { colors, radii, spacing, typography } from '@/theme';
+import { radii, spacing, typography, useAppTheme, type AppColors } from '@/theme';
 
 export type StatPillTone =
   | 'green'
@@ -26,36 +26,36 @@ export interface StatPillProps {
   accessibilityLabel?: string;
 }
 
-const toneMap: Record<
+const createToneMap = (colors: AppColors): Record<
   StatPillTone,
   { backgroundColor: string; borderColor: string; iconBackground: string }
-> = {
+> => ({
   green: {
-    backgroundColor: colors.broccoliMist,
-    borderColor: colors.broccoliLight,
-    iconBackground: colors.broccoliLight,
+    backgroundColor: colors.brandGreenMist,
+    borderColor: colors.brandGreenLight,
+    iconBackground: colors.brandGreenLight,
   },
   peach: {
-    backgroundColor: '#FFF3EC',
-    borderColor: colors.peachLight,
+    backgroundColor: colors.peachLight,
+    borderColor: colors.peach,
     iconBackground: colors.peachLight,
   },
   sun: {
-    backgroundColor: '#FFF9E2',
-    borderColor: colors.sunLight,
+    backgroundColor: colors.sunLight,
+    borderColor: colors.sun,
     iconBackground: colors.sunLight,
   },
   sky: {
-    backgroundColor: '#EFF9F7',
-    borderColor: '#D1ECE7',
-    iconBackground: '#DDF1ED',
+    backgroundColor: colors.paper,
+    borderColor: colors.sky,
+    iconBackground: colors.creamDeep,
   },
   neutral: {
     backgroundColor: colors.paper,
     borderColor: colors.line,
     iconBackground: colors.creamDeep,
   },
-};
+});
 
 export function StatPill({
   label,
@@ -66,7 +66,9 @@ export function StatPill({
   style,
   accessibilityLabel,
 }: StatPillProps) {
-  const palette = toneMap[tone];
+  const { colors } = useAppTheme();
+  const styles = createStyles(colors);
+  const palette = createToneMap(colors)[tone];
 
   return (
     <View
@@ -107,7 +109,7 @@ export function StatPill({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: AppColors) => StyleSheet.create({
   root: {
     minHeight: 62,
     flexDirection: 'row',
@@ -149,4 +151,3 @@ const styles = StyleSheet.create({
     color: colors.inkMuted,
   },
 });
-

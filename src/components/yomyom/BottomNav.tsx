@@ -10,12 +10,13 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
-  colors,
   layout,
   radii,
   shadows,
   spacing,
   typography,
+  useAppTheme,
+  type AppColors,
 } from '@/theme';
 
 export interface BottomNavItem {
@@ -41,6 +42,8 @@ export function BottomNav({
   onChange,
   style,
 }: BottomNavProps) {
+  const { colors } = useAppTheme();
+  const styles = createStyles(colors);
   return (
     <SafeAreaView edges={['bottom']} style={[styles.safeArea, style]}>
       <View accessibilityRole="tablist" style={styles.bar}>
@@ -88,7 +91,7 @@ export function BottomNav({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: AppColors) => StyleSheet.create({
   safeArea: {
     width: '100%',
     backgroundColor: colors.paper,
@@ -119,7 +122,7 @@ const styles = StyleSheet.create({
     borderRadius: radii.lg,
   },
   itemActive: {
-    backgroundColor: colors.broccoliMist,
+    backgroundColor: colors.brandGreenMist,
   },
   itemPressed: {
     opacity: 0.62,
@@ -137,7 +140,7 @@ const styles = StyleSheet.create({
     fontSize: 11,
   },
   labelActive: {
-    color: colors.broccoliDark,
+    color: colors.brandGreenDark,
     fontWeight: '800',
   },
   badge: {

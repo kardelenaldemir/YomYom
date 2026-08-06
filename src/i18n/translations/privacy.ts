@@ -1,0 +1,17 @@
+export const privacyTranslations: Record<string, string> = {
+  'Your data belongs to you': 'Verin senin',
+  'Privacy and step data': 'Gizlilik ve adım verisi',
+  'The app only uses the motion data it needs to work.': 'Uygulama yalnızca çalışması için gereken hareket verisini kullanır.',
+  'Your steps are not sold · No ad profile is created · Nothing is read without permission': 'Adımların satılmaz · Reklam profili oluşturulmaz · İzin vermeden okunmaz',
+  'Clear and concise': 'Açık ve kısa anlatım',
+  'What data do we use?': 'Hangi verileri kullanıyoruz?',
+  'Your daily step count, step goal, approximate distance, active time, walking streak, and your account email address.': 'Günlük adım sayısı, adım hedefi, yaklaşık mesafe, aktif süre, yürüyüş serisi ve hesabın için e-posta adresin.',
+  'Why do we use it?': 'Neden kullanıyoruz?',
+  'Only to calculate goal progress, statistics, and achievements, and to let you log in to your account.': 'Yalnızca hedef ilerlemesini, istatistikleri ve başarımları hesaplamak; hesabına giriş yapabilmen için.',
+  'Where is it stored?': 'Nerede saklanıyor?',
+  'Your walking history, goals, and achievements are stored in the app area on your device. Account information is encrypted in Supabase; we never receive your password as plain text. Steps are read from the sensor or Health Connect.': 'Yürüyüş geçmişi, hedefler ve başarımlar cihazındaki uygulama alanında saklanır. Hesap bilgilerin (e-posta, şifre) Supabase altyapısında şifrelenmiş biçimde tutulur; şifren bize hiçbir zaman düz metin olarak ulaşmaz. Adımlar sensör veya Health Connect kaynağından okunur.',
+  'Do we share it?': 'Paylaşıyor muyuz?',
+  'We do not use, sell, or share step, health, or account data for advertising.': 'Adım, sağlık ve hesap verilerini reklam amacıyla kullanmıyor, satmıyor veya reklam şirketleriyle paylaşmıyoruz.',
+  'How long is it stored?': 'Ne kadar saklanıyor?',
+  'It is stored while your account exists. You can permanently delete both device and server data from the delete-account screen.': 'Hesabın var olduğu sürece saklanır. Hesap silme ekranından hem cihazdaki hem sunucudaki verilerini kalıcı olarak silebilirsin.',
+};

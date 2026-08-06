@@ -1,5 +1,6 @@
 export {
   colors,
+  darkColors,
   fontFamilies,
   layout,
   motion,
@@ -10,4 +11,12 @@ export {
   yomyomTheme,
   type YomYomColor,
   type YomYomTheme,
+  type AppColors,
 } from './tokens';
+
+export {
+  AppThemeProvider,
+  useAppTheme,
+  type AppThemeContextValue,
+  type ResolvedAppTheme,
+} from './ThemeProvider';

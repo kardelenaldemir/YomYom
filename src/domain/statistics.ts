@@ -9,7 +9,6 @@ export interface WalkingStatistics {
   totalActiveMinutes: number;
   completedGoalCount: number;
   completeWeekCount: number;
-  totalBroccoliEarned: number;
 }
 
 export function calculateWalkingStatistics(
@@ -40,9 +39,5 @@ export function calculateWalkingStatistics(
       (record) => record.goal > 0 && record.stepCount >= record.goal,
     ).length,
     completeWeekCount: countCompleteWeeks(records),
-    totalBroccoliEarned: records.reduce(
-      (sum, record) => sum + Math.max(0, record.broccoliEarned),
-      0,
-    ),
   };
 }

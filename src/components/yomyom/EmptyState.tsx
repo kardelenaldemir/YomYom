@@ -7,21 +7,14 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { colors, spacing, typography } from '@/theme';
+import { radii, spacing, typography, useAppTheme, type AppColors } from '@/theme';
 
-import {
-  YomYomCharacter,
-  type YomYomAnimationState,
-  type YomYomLevel,
-} from './YomYomCharacter';
 import { PrimaryButton } from './PrimaryButton';
 
 export interface EmptyStateProps {
   title: string;
   description?: string;
   illustration?: ReactNode;
-  characterLevel?: YomYomLevel;
-  characterState?: YomYomAnimationState;
   actionLabel?: string;
   onActionPress?: () => void;
   compact?: boolean;
@@ -32,22 +25,19 @@ export function EmptyState({
   title,
   description,
   illustration,
-  characterLevel = 1,
-  characterState = 'waving',
   actionLabel,
   onActionPress,
   compact = false,
   style,
 }: EmptyStateProps) {
+  const { colors } = useAppTheme();
+  const styles = createStyles(colors);
   return (
     <View style={[styles.root, compact && styles.rootCompact, style]}>
       {illustration ?? (
-        <YomYomCharacter
-          level={characterLevel}
-          reducedMotion={compact}
-          size={compact ? 96 : 138}
-          state={characterState}
-        />
+        <View style={[styles.placeholder, compact && styles.placeholderCompact]}>
+        <Text style={styles.placeholderText}>—</Text>
+        </View>
       )}
       <View style={styles.copy}>
         <Text accessibilityRole="header" style={styles.title}>
@@ -69,7 +59,7 @@ export function EmptyState({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: AppColors) => StyleSheet.create({
   root: {
     width: '100%',
     alignItems: 'center',
@@ -81,6 +71,22 @@ const styles = StyleSheet.create({
   rootCompact: {
     gap: spacing.md,
     paddingVertical: spacing.lg,
+  },
+  placeholder: {
+    width: 88,
+    height: 88,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radii.pill,
+    backgroundColor: colors.brandGreenMist,
+  },
+  placeholderCompact: {
+    width: 64,
+    height: 64,
+  },
+  placeholderText: {
+    ...typography.h1,
+    color: colors.brandGreenDark,
   },
   copy: {
     maxWidth: 390,
@@ -98,4 +104,3 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
 });
-

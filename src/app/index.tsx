@@ -1,11 +1,15 @@
 import { Redirect, router } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
-import { AppHeader, Card, PrimaryButton, Screen, YomYomCharacter } from '@/components/yomyom';
+import { AppHeader, Card, PrimaryButton, Screen } from '@/components/yomyom';
+import { useI18n } from '@/i18n';
 import { useAuthStore, useSettingsStore } from '@/stores';
-import { colors, spacing, typography } from '@/theme';
+import { spacing, typography, useAppTheme, type AppColors } from '@/theme';
 
 export default function EntryRoute() {
+  const { colors } = useAppTheme();
+  const { t } = useI18n();
+  const styles = createStyles(colors);
   const authHydrated = useAuthStore((state) => state.hasHydrated);
   const settingsHydrated = useSettingsStore((state) => state.hasHydrated);
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
@@ -21,30 +25,41 @@ export default function EntryRoute() {
     <Screen>
       <View style={styles.hero}>
         <Text style={styles.brand}>YomYom</Text>
-        <YomYomCharacter level={1} state='waving' size={230} />
-        <AppHeader align='center' eyebrow='Her adım bir gelişim' title='Yürüdükçe canlanan yol arkadaşın' subtitle='Gerçek adımlarını takip et, brokoli kazan ve YomYom’un enerjisini birlikte büyüt.' />
+        <AppHeader
+          align='center'
+          eyebrow={t('Every step is progress')}
+          title={t('Make your walking rhythm visible')}
+          subtitle={t('Track your real steps, maintain your daily goal, and follow your progress with clear statistics.')}
+        />
       </View>
       <Card variant='tinted' padding='compact'>
-        <Text style={styles.promise}>Kilo değil hareket · baskı değil süreklilik · görev listesi değil gerçek yürüyüş</Text>
+        <Text style={styles.promise}>{t('Movement, not weight · consistency, not pressure · clear progress, not confusion')}</Text>
       </Card>
       <View style={styles.actions}>
-        <PrimaryButton label='Hesap oluştur' onPress={() => router.push('/register')} size='large' />
-        <PrimaryButton label='Giriş yap' onPress={() => router.push('/login')} variant='ghost' />
+        <PrimaryButton label={t('Create account')} onPress={() => router.push('/register')} size='large' />
+        <PrimaryButton label={t('Log in')} onPress={() => router.push('/login')} variant='ghost' />
       </View>
     </Screen>
   );
 }
 
 function LoadingSplash() {
+  const { colors } = useAppTheme();
+  const styles = createStyles(colors);
   return (
-    <Screen><View style={styles.loading}><YomYomCharacter state='walking' size={160} /><Text style={styles.brand}>YomYom</Text></View></Screen>
+    <Screen>
+      <View style={styles.loading}>
+        <ActivityIndicator color={colors.brandGreen} size='large' />
+        <Text style={styles.brand}>YomYom</Text>
+      </View>
+    </Screen>
   );
 }
 
-const styles = StyleSheet.create({
-  hero: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md },
-  brand: { ...typography.display, color: colors.broccoliDark },
-  promise: { ...typography.caption, color: colors.broccoliDark, textAlign: 'center' },
+const createStyles = (colors: AppColors) => StyleSheet.create({
+  hero: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.xl },
+  brand: { ...typography.display, color: colors.brandGreenDark },
+  promise: { ...typography.caption, color: colors.brandGreenDark, textAlign: 'center' },
   actions: { gap: spacing.md, paddingTop: spacing.xl, paddingBottom: spacing.lg },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.lg },
 });
