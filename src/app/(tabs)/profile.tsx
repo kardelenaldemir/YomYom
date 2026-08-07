@@ -20,7 +20,7 @@ export default function ProfileRoute() {
     { icon: '◎', label: t('Step goal'), detail: t('Change your daily goal'), href: '/settings/goal' },
     { icon: '◉', label: t('Notifications'), detail: t('Reminders and quiet hours'), href: '/settings/notifications' },
     { icon: '◐', label: t('Theme and language'), detail: t('Appearance and app language'), href: '/settings/appearance' },
-    { icon: '⌁', label: t('Privacy'), detail: t('Step data and storage policies'), href: '/settings/privacy' },
+    { icon: '⌁', label: t('Privacy'), detail: t('Step data and storage policies'), href: '/privacy' },
   ] as const;
 
   return (
@@ -44,7 +44,7 @@ export default function ProfileRoute() {
         ))}
       </View>
       <PrimaryButton label={t('Log out')} variant='ghost' onPress={async () => { await signOut(); router.replace('/'); }} />
-      <Pressable onPress={() => router.push('/settings/delete-account')} style={styles.deleteLink}><Text style={styles.deleteText}>{t('Delete my account')}</Text></Pressable>
+      <Pressable accessibilityRole='link' onPress={() => router.push('/settings/delete-account')} style={styles.deleteLink}><Text style={styles.deleteText}>{t('Delete my account')}</Text></Pressable>
     </Screen>
   );
 }

@@ -1,4 +1,5 @@
 import * as Haptics from 'expo-haptics';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -45,7 +46,7 @@ export function OnboardingScreen({ onComplete }: OnboardingScreenProps) {
   return (
     <Screen scroll>
       <ProgressBar value={step + 1} max={4} valueLabel={`${step + 1}/4`} />
-      {step > 0 ? <Pressable onPress={() => setStep((value) => value - 1)}><Text style={styles.back}>{t('Back')}</Text></Pressable> : null}
+      {step > 0 ? <Pressable accessibilityRole='button' onPress={() => setStep((value) => value - 1)}><Text style={styles.back}>{t('Back')}</Text></Pressable> : null}
       {step === 0 ? <IntroStep onNext={next} /> : null}
       {step === 1 ? (
         <ActivityStep
@@ -115,7 +116,7 @@ function ActivityStep({ selected, onSelect, onNext }: { selected: ActivityLevel;
       <AppHeader eyebrow={t('A start that suits you')} title={t('How much do you walk these days?')} subtitle={t('We’ll suggest an achievable daily goal based on your answer.')} />
       <View style={styles.options}>
         {activityOptions.map((option) => (
-          <Card key={option.value} onPress={() => onSelect(option.value)} variant={selected === option.value ? 'tinted' : 'outlined'} padding='compact'>
+          <Card accessibilityRole='radio' accessibilityState={{ checked: selected === option.value }} key={option.value} onPress={() => onSelect(option.value)} variant={selected === option.value ? 'tinted' : 'outlined'} padding='compact'>
             <Text style={styles.optionTitle}>{t(option.title)}</Text>
             <Text style={styles.optionDetail}>{t(option.detail)}</Text>
           </Card>
@@ -143,7 +144,7 @@ function GoalStep({ selected, customGoal, onSelect, onCustomChange, onNext }: Go
       <AppHeader eyebrow={t('Your daily step goal')} title={t('Choose a number you can reach today')} subtitle={t('You can change this later from settings at any time.')} />
       <View style={styles.goalGrid}>
         {goalOptions.map((goal) => (
-          <Pressable key={goal} onPress={() => { onCustomChange(''); onSelect(goal); }} style={[styles.goal, selected === goal && !customGoal && styles.goalSelected]}>
+          <Pressable accessibilityLabel={`${goal.toLocaleString(locale)} ${t('steps')}`} accessibilityRole='radio' accessibilityState={{ checked: selected === goal && !customGoal }} key={goal} onPress={() => { onCustomChange(''); onSelect(goal); }} style={[styles.goal, selected === goal && !customGoal && styles.goalSelected]}>
             <Text style={styles.goalNumber}>{goal.toLocaleString(locale)}</Text>
             <Text style={styles.goalLabel}>{t('steps')}</Text>
           </Pressable>
@@ -151,7 +152,7 @@ function GoalStep({ selected, customGoal, onSelect, onCustomChange, onNext }: Go
       </View>
       <View style={styles.field}>
         <Text style={styles.fieldLabel}>{t('Custom goal')}</Text>
-        <TextInput keyboardType='number-pad' onChangeText={onCustomChange} placeholder={t('For example, 5500')} placeholderTextColor={colors.inkFaint} style={styles.input} value={customGoal} />
+        <TextInput accessibilityLabel={t('Custom goal')} keyboardType='number-pad' onChangeText={onCustomChange} placeholder={t('For example, 5500')} placeholderTextColor={colors.inkFaint} style={styles.input} value={customGoal} />
       </View>
       <PrimaryButton label={t('Continue with this goal')} onPress={onNext} />
     </View>
@@ -177,9 +178,10 @@ function PermissionStep({ permission, asked, onAsk, onNext }: PermissionStepProp
         <Text style={styles.permissionIcon}>{granted ? '✓' : '1 · 2 · 3'}</Text>
         <View style={styles.permissionCopy}>
           <Text style={styles.optionTitle}>{granted ? t('Permission granted') : t('Steps only come from a trusted source')}</Text>
-          <Text style={styles.optionDetail}>{t('We do not use the data for advertising, and step counts cannot be changed manually.')}</Text>
+          <Text style={styles.optionDetail}>{t('We do not use the data for advertising, and YomYom does not provide manual step editing.')}</Text>
         </View>
       </Card>
+      <PrimaryButton label={t('Read privacy and step data details')} onPress={() => router.push('/privacy')} variant='secondary' />
       {!granted ? <PrimaryButton label={t('Allow step access')} onPress={() => void onAsk()} /> : null}
       {(granted || asked) ? <PrimaryButton label={granted ? t('Start walking') : t('Skip for now')} onPress={onNext} variant={granted ? 'primary' : 'ghost'} /> : null}
     </View>

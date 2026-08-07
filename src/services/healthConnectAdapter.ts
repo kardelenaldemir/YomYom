@@ -1,12 +1,11 @@
 import { Platform } from 'react-native';
 import {
-  RecordingMethod,
   SdkAvailabilityStatus,
+  aggregateRecord,
   getGrantedPermissions,
   getSdkStatus,
   initialize,
   openHealthConnectSettings,
-  readRecords,
   requestPermission,
 } from 'react-native-health-connect';
 
@@ -86,32 +85,20 @@ export function createHealthConnectStepAdapter(): HealthConnectStepAdapter {
     },
 
     async readStepCount(start: Date, end: Date): Promise<number> {
-      let total = 0;
-      let pageToken: string | undefined;
+      // Steps kümülatif bir Health Connect kaydıdır. aggregateRecord, aynı
+      // zaman aralığını yazan telefon/saat kaynaklarını kullanıcının Health
+      // Connect önceliğine göre tekilleştirir; ham kayıtları toplamak çift
+      // sayıma yol açabilir.
+      const result = await aggregateRecord({
+        recordType: 'Steps',
+        timeRangeFilter: {
+          operator: 'between',
+          startTime: start.toISOString(),
+          endTime: end.toISOString(),
+        },
+      });
 
-      do {
-        const result = await readRecords('Steps', {
-          timeRangeFilter: {
-            operator: 'between',
-            startTime: start.toISOString(),
-            endTime: end.toISOString(),
-          },
-          pageToken,
-        });
-
-        for (const record of result.records) {
-          // Adaptör sözleşmesi elle girilmiş kayıtları hariç tutmayı
-          // zorunlu kılıyor; recordingMethod bunun için güvenilir alan.
-          if (record.metadata?.recordingMethod === RecordingMethod.RECORDING_METHOD_MANUAL_ENTRY) {
-            continue;
-          }
-          total += record.count;
-        }
-
-        pageToken = result.pageToken;
-      } while (pageToken);
-
-      return total;
+      return Math.max(0, Math.round(result.COUNT_TOTAL ?? 0));
     },
 
     openSettings(): void {

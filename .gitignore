@@ -29,6 +29,7 @@ yarn-error.*
 # local build/debug scratch (screenshots, metro logs, render probes)
 .artifacts/
 probe-out/
+/tmp/
 
 # macOS
 .DS_Store

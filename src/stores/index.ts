@@ -1,4 +1,5 @@
 export * from './achievementStore';
+export * from './adsStore';
 export * from './authStore';
 export * from './notificationStore';
 export * from './settingsStore';

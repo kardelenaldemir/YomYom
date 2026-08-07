@@ -18,9 +18,15 @@
     "android": {
       "package": "com.yomyom.app",
       "versionCode": 1,
+      "allowBackup": false,
       "permissions": [
         "android.permission.ACTIVITY_RECOGNITION",
         "android.permission.health.READ_STEPS"
+      ],
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
       ],
       "adaptiveIcon": {
         "backgroundColor": "#FFF8E8",
@@ -56,12 +62,6 @@
           "enableBackgroundRemoteNotifications": false
         }
       ],
-      [
-        "expo-secure-store",
-        {
-          "configureAndroidBackup": true
-        }
-      ],
       "expo-sqlite",
       [
         "expo-build-properties",
@@ -71,11 +71,27 @@
           }
         }
       ],
-      "react-native-health-connect"
+      "react-native-health-connect",
+      "./plugins/with-health-connect-privacy-route",
+      "expo-image",
+      [
+        "react-native-google-mobile-ads",
+        {
+          "androidAppId": "ca-app-pub-2337543874662838~9545788263",
+          "iosAppId": "ca-app-pub-3940256099942544~1458002511"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "78a792de-c521-4828-b58b-be1ce90990c1"
+      }
+    },
+    "owner": "kardelen0057"
   }
 }

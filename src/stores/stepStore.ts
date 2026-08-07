@@ -23,7 +23,6 @@ import type {
   StepSensorStatus,
   StepSource,
   StepStreak,
-  StepSyncRecord,
 } from '../domain/models';
 import { calculateWalkingStatistics } from '../domain/statistics';
 import {
@@ -47,23 +46,12 @@ export type StepStoreDataProvider = Omit<StepDataProvider, 'readHistory'> & {
   ) => Promise<HistoricalStepReadResult[]>;
 };
 
-export type OfflineStepSyncHandler = (
-  records: readonly StepSyncRecord[],
-) => Promise<readonly string[] | void>;
-
 let configuredStepProvider: StepStoreDataProvider | null = null;
-let configuredOfflineSyncHandler: OfflineStepSyncHandler | null = null;
 
 export function setStepDataProvider(
   provider: StepStoreDataProvider | null,
 ): void {
   configuredStepProvider = provider;
-}
-
-export function setOfflineStepSyncHandler(
-  handler: OfflineStepSyncHandler | null,
-): void {
-  configuredOfflineSyncHandler = handler;
 }
 
 export interface StepSyncOutcome {
@@ -106,8 +94,6 @@ export interface StepStore {
   isSyncing: boolean;
   syncError: string | null;
   lastSyncAt: string | null;
-  syncRecords: StepSyncRecord[];
-  pendingSyncRecords: StepSyncRecord[];
   streak: StepStreak;
   mascotProgress: MascotProgress;
   morningWalkDates: ISODateKey[];
@@ -116,9 +102,6 @@ export interface StepStore {
   hasHydrated: boolean;
   setUserId: (userId: string) => void;
   setDataProvider: (provider: StepStoreDataProvider | null) => void;
-  setOfflineSyncHandler: (
-    handler: OfflineStepSyncHandler | null,
-  ) => void;
   setTimeZone: (zone: string) => void;
   checkStepPermission: () => Promise<StepPermissionStatus>;
   requestStepPermission: () => Promise<StepPermissionStatus>;
@@ -135,8 +118,6 @@ export interface StepStore {
     startDate: ISODateKey,
     endDate: ISODateKey,
   ) => Promise<DailyStepRecord[]>;
-  queueOfflineSync: (record: StepSyncRecord) => void;
-  syncOfflineData: () => Promise<number>;
   clearSyncError: () => void;
   reset: (userId?: string, goal?: number) => void;
   setHasHydrated: (value: boolean) => void;
@@ -192,8 +173,6 @@ export const useStepStore = create<StepStore>()(
       isSyncing: false,
       syncError: null,
       lastSyncAt: null,
-      syncRecords: [],
-      pendingSyncRecords: [],
       streak: initialStreak(initialUserId),
       mascotProgress: createInitialMascotProgress(),
       morningWalkDates: [],
@@ -214,8 +193,6 @@ export const useStepStore = create<StepStore>()(
             state.today.goal,
           ),
           history: [],
-          syncRecords: [],
-          pendingSyncRecords: [],
           streak: initialStreak(userId),
           mascotProgress: createInitialMascotProgress(),
           morningWalkDates: [],
@@ -223,6 +200,7 @@ export const useStepStore = create<StepStore>()(
           lastSyncAt: null,
           syncError: null,
         });
+        useAchievementStore.getState().reset();
       },
       setDataProvider: (provider) => {
         setStepDataProvider(provider);
@@ -231,8 +209,6 @@ export const useStepStore = create<StepStore>()(
           sensorStatus: provider ? 'unknown' : 'unavailable',
         });
       },
-      setOfflineSyncHandler: (handler) =>
-        setOfflineStepSyncHandler(handler),
       setTimeZone: (zone) => set({ timeZone: zone.trim() || timeZone() }),
       checkStepPermission: async () => {
         const provider = configuredStepProvider;
@@ -407,27 +383,6 @@ export const useStepStore = create<StepStore>()(
           eveningWalkDates.add(record.date);
         }
 
-        const pendingRecord: StepSyncRecord = {
-          ...applied.syncRecord,
-          status: 'pending',
-          syncedAt: undefined,
-        };
-        const existingSync = state.syncRecords.find(
-          (item) =>
-            item.idempotencyKey === pendingRecord.idempotencyKey,
-        );
-        const syncRecords = existingSync
-          ? state.syncRecords
-          : [...state.syncRecords, pendingRecord];
-        const pendingSyncRecords = existingSync
-          ? state.pendingSyncRecords.map((item) =>
-              item.idempotencyKey === pendingRecord.idempotencyKey &&
-              item.status === 'failed'
-                ? { ...pendingRecord }
-                : item,
-            )
-          : [...state.pendingSyncRecords, pendingRecord];
-
         set({
           today: record,
           history: finalizedRecords.filter(
@@ -436,8 +391,6 @@ export const useStepStore = create<StepStore>()(
           source: record.source,
           lastSyncAt: syncedAt,
           syncError: null,
-          syncRecords,
-          pendingSyncRecords,
           streak,
           morningWalkDates: [...morningWalkDates],
           eveningWalkDates: [...eveningWalkDates],
@@ -610,68 +563,6 @@ export const useStepStore = create<StepStore>()(
           return localRecords;
         }
       },
-      queueOfflineSync: (record) =>
-        set((state) => {
-          if (
-            state.pendingSyncRecords.some(
-              (item) => item.idempotencyKey === record.idempotencyKey,
-            )
-          ) {
-            return state;
-          }
-          const pending = { ...record, status: 'pending' as const };
-          return {
-            syncRecords: [...state.syncRecords, pending],
-            pendingSyncRecords: [...state.pendingSyncRecords, pending],
-          };
-        }),
-      syncOfflineData: async () => {
-        const state = get();
-        if (
-          !configuredOfflineSyncHandler ||
-          state.pendingSyncRecords.length === 0
-        ) {
-          return 0;
-        }
-        try {
-          const result = await configuredOfflineSyncHandler(
-            state.pendingSyncRecords,
-          );
-          const successfulIds = new Set(
-            result ?? state.pendingSyncRecords.map((record) => record.id),
-          );
-          const syncedAt = new Date().toISOString();
-          const count = state.pendingSyncRecords.filter((record) =>
-            successfulIds.has(record.id),
-          ).length;
-          set({
-            syncRecords: state.syncRecords.map((record) =>
-              successfulIds.has(record.id)
-                ? { ...record, status: 'synced', syncedAt }
-                : record,
-            ),
-            pendingSyncRecords: state.pendingSyncRecords.filter(
-              (record) => !successfulIds.has(record.id),
-            ),
-            syncError: null,
-          });
-          return count;
-        } catch (error) {
-          const syncError =
-            error instanceof Error
-              ? error.message
-              : 'Offline adımlar gönderilemedi.';
-          set({
-            pendingSyncRecords: state.pendingSyncRecords.map((record) => ({
-              ...record,
-              status: 'failed',
-              errorMessage: syncError,
-            })),
-            syncError,
-          });
-          return 0;
-        }
-      },
       clearSyncError: () => set({ syncError: null }),
       reset: (
         userId = 'anonymous',
@@ -688,8 +579,6 @@ export const useStepStore = create<StepStore>()(
           isSyncing: false,
           syncError: null,
           lastSyncAt: null,
-          syncRecords: [],
-          pendingSyncRecords: [],
           streak: initialStreak(userId),
           mascotProgress: createInitialMascotProgress(),
           morningWalkDates: [],
@@ -710,8 +599,6 @@ export const useStepStore = create<StepStore>()(
         sensorStatus: state.sensorStatus,
         source: state.source,
         lastSyncAt: state.lastSyncAt,
-        syncRecords: state.syncRecords,
-        pendingSyncRecords: state.pendingSyncRecords,
         streak: state.streak,
         mascotProgress: state.mascotProgress,
         morningWalkDates: state.morningWalkDates,

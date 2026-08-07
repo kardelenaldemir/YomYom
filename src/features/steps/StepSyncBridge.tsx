@@ -3,7 +3,6 @@ import { useEffect, useMemo } from 'react';
 import { useStepTracking } from '@/hooks/useStepTracking';
 import { createExpoStepDataProvider, toStoreStepReading } from '@/services/stepDataProvider';
 import { configureLocalNotifications } from '@/services/notifications';
-import { createOnlineSyncTrigger } from '@/services/network';
 import { useAuthStore, useNotificationStore, useSettingsStore, useStepStore } from '@/stores';
 
 export function StepSyncBridge() {
@@ -21,11 +20,6 @@ export function StepSyncBridge() {
 
   useEffect(() => {
     void configureLocalNotifications();
-    const onlineSync = createOnlineSyncTrigger(async () => {
-      await useStepStore.getState().syncOfflineData();
-    });
-    void onlineSync.checkNow();
-    return () => onlineSync.dispose();
   }, []);
 
   useStepTracking({

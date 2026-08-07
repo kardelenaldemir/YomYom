@@ -4,6 +4,7 @@ import { createJSONStorage } from 'zustand/middleware';
 const STORAGE_NAMESPACE = 'yomyom';
 const ACTIVE_STORAGE_NAMES = new Set([
   'achievements',
+  'ads',
   'auth',
   'notifications',
   'settings',

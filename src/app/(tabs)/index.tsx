@@ -1,10 +1,12 @@
 import { router } from 'expo-router';
+import { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AppHeader, BroccoliMascot, Card, ProgressBar, Screen, SectionHeader, StatPill } from '@/components/yomyom';
 import { MASCOT_STAGES, mascotStageForId } from '@/domain';
 import { useI18n } from '@/i18n';
-import { useStepStore } from '@/stores';
+import { requestInterstitialAd } from '@/services/adsBridge';
+import { useAdsStore, useStepStore } from '@/stores';
 import { radii, spacing, typography, useAppTheme, type AppColors } from '@/theme';
 
 export default function HomeRoute() {
@@ -16,8 +18,20 @@ export default function HomeRoute() {
   const streak = useStepStore((state) => state.streak.currentDaily);
   const longestStreak = useStepStore((state) => state.streak.longestDaily);
   const isSyncing = useStepStore((state) => state.isSyncing);
+  const canShowInterstitial = useAdsStore((state) => state.canShowInterstitial);
+  const markInterstitialShown = useAdsStore((state) => state.markInterstitialShown);
   const progress = today.goal > 0 ? today.stepCount / today.goal : 0;
   const remaining = Math.max(0, today.goal - today.stepCount);
+
+  useEffect(() => {
+    // Günlük hedef tamamlanınca, günde en fazla bir kez geçiş reklamı
+    // gösterilir. Reklam hazır değilse (Expo Go, yükleme sürüyor) adsBridge
+    // sessizce hiçbir şey yapmaz.
+    if (today.goal <= 0 || today.stepCount < today.goal) return;
+    if (!canShowInterstitial(today.date)) return;
+    markInterstitialShown(today.date);
+    requestInterstitialAd();
+  }, [canShowInterstitial, markInterstitialShown, today.date, today.goal, today.stepCount]);
   const mascotStage = mascotStageForId(mascotProgress.currentStageId);
   const bestMascotStage = mascotStageForId(mascotProgress.bestStageId);
   const stageLabel = mascotStageLabel(mascotStage.id);
@@ -101,9 +115,9 @@ export default function HomeRoute() {
         </View>
       </Card>
       <View style={styles.quickRow}>
-        <Pressable onPress={() => router.push('/stats')} style={styles.quickButton}><Text style={styles.quickIcon}>▥</Text><Text style={styles.quickText}>{t('History')}</Text></Pressable>
-        <Pressable onPress={() => router.push('/achievements')} style={styles.quickButton}><Text style={styles.quickIcon}>★</Text><Text style={styles.quickText}>{t('Achievements')}</Text></Pressable>
-        <Pressable onPress={() => router.push('/settings/goal')} style={styles.quickButton}><Text style={styles.quickIcon}>◎</Text><Text style={styles.quickText}>{t('Goal')}</Text></Pressable>
+        <Pressable accessibilityRole='button' onPress={() => router.push('/stats')} style={styles.quickButton}><Text style={styles.quickIcon}>▥</Text><Text style={styles.quickText}>{t('History')}</Text></Pressable>
+        <Pressable accessibilityRole='button' onPress={() => router.push('/achievements')} style={styles.quickButton}><Text style={styles.quickIcon}>★</Text><Text style={styles.quickText}>{t('Achievements')}</Text></Pressable>
+        <Pressable accessibilityRole='button' onPress={() => router.push('/settings/goal')} style={styles.quickButton}><Text style={styles.quickIcon}>◎</Text><Text style={styles.quickText}>{t('Goal')}</Text></Pressable>
       </View>
     </Screen>
   );

@@ -47,6 +47,47 @@ function mapUser(supabaseUser: SupabaseUser): User {
  */
 export function createSupabaseAuthProvider(client: SupabaseClient): AuthProvider {
   return {
+    async getSession(): Promise<AuthResult | null> {
+      const { data, error } = await client.auth.getSession();
+      if (error) throw mapAuthError(error);
+      if (!data.session?.user) return null;
+
+      // Kalıcı depodaki user/isAuthenticated alanına körü körüne güvenme.
+      // JWT imzasını ve süresini doğrula; Supabase asimetrik anahtarlarda bunu
+      // yerel JWKS önbelleğiyle, eski simetrik anahtarlarda sunucuyla yapar.
+      const { data: claimsData, error: claimsError } =
+        await client.auth.getClaims(data.session.access_token);
+      if (claimsError) throw mapAuthError(claimsError);
+      if (!claimsData || claimsData.claims.sub !== data.session.user.id) {
+        await client.auth.signOut({ scope: 'local' });
+        return null;
+      }
+
+      return {
+        user: mapUser(data.session.user),
+        accessToken: data.session.access_token,
+      };
+    },
+
+    onAuthStateChange(listener): () => void {
+      const { data } = client.auth.onAuthStateChange((event, session) => {
+        // İlk oturum RootLayout açılışında getClaims() ile doğrulandı. Aynı
+        // depolanmış oturumu INITIAL_SESSION olayında tekrar, doğrulamadan
+        // kabul etmek güvenlik kontrolünü geri alırdı.
+        if (event === 'INITIAL_SESSION') return;
+        listener(
+          session?.user
+            ? {
+                user: mapUser(session.user),
+                accessToken: session.access_token,
+              }
+            : null,
+        );
+      });
+
+      return () => data.subscription.unsubscribe();
+    },
+
     async signIn({ email, password }): Promise<AuthResult> {
       const { data, error } = await client.auth.signInWithPassword({ email, password });
       if (error) throw mapAuthError(error);
@@ -90,10 +131,17 @@ export function createSupabaseAuthProvider(client: SupabaseClient): AuthProvider
     },
 
     async deleteAccount(): Promise<void> {
-      const { error } = await client.functions.invoke('delete-account');
+      const { data, error } = await client.functions.invoke<{
+        success?: boolean;
+        error?: string;
+      }>('delete-account');
       if (error) {
-        throw new Error('Hesap silinemedi. Bağlantını kontrol edip tekrar dene.');
+        throw new Error(
+          data?.error ||
+            'Hesap silinemedi. Bağlantını kontrol edip tekrar dene.',
+        );
       }
+      if (!data?.success) throw new Error(data?.error || 'Hesap silinemedi.');
       await client.auth.signOut();
     },
 

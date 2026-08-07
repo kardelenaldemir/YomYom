@@ -6,9 +6,9 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 let cachedClient: SupabaseClient | null | undefined;
 
 /**
- * `.env`'de Supabase kimlik bilgileri yoksa `null` döner; uygulama bu durumda
- * `authStore`'un yerel-kullanıcı fallback'iyle çalışmaya devam eder. Kimlik
- * bilgileri eksikken sessizce çökmek yerine tek seferlik bir uyarı basılır.
+ * `.env`'de Supabase kimlik bilgileri yoksa `null` döner. Üretimde sahte bir
+ * yerel hesap oluşturmamak için kimlik doğrulama bu durumda kapalı kalır ve
+ * kullanıcıya yapılandırma hatası gösterilir.
  */
 export function getSupabaseClient(): SupabaseClient | null {
   if (cachedClient !== undefined) return cachedClient;
@@ -19,7 +19,7 @@ export function getSupabaseClient(): SupabaseClient | null {
   if (!url || !anonKey) {
     console.warn(
       '[supabase] EXPO_PUBLIC_SUPABASE_URL / EXPO_PUBLIC_SUPABASE_ANON_KEY tanımlı değil. ' +
-        'Gerçek hesap/backend devre dışı; uygulama yerel-kullanıcı moduyla çalışıyor.',
+        'Hesap servisi devre dışı; giriş, kayıt ve hesap silme kullanılamaz.',
     );
     cachedClient = null;
     return cachedClient;

@@ -131,7 +131,7 @@ function SettingSwitch({ label, detail, value, disabled = false, onChange }: { l
   return (
     <Card variant='outlined' padding='compact' style={[styles.row, disabled && styles.disabledRow]}>
       <View style={styles.copy}><Text style={styles.label}>{label}</Text><Text style={styles.detail}>{detail}</Text></View>
-      <Switch value={value} disabled={disabled} onValueChange={onChange} trackColor={{ false: colors.lineStrong, true: colors.brandGreenLight }} thumbColor={value ? colors.brandGreen : colors.paper} />
+      <Switch accessibilityLabel={label} value={value} disabled={disabled} onValueChange={onChange} trackColor={{ false: colors.lineStrong, true: colors.brandGreenLight }} thumbColor={value ? colors.brandGreen : colors.paper} />
     </Card>
   );
 }

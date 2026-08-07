@@ -1,9 +1,11 @@
 import * as Haptics from 'expo-haptics';
 import { useCallback, useEffect, useState } from 'react';
+import { router } from 'expo-router';
 import { Linking, Platform, StyleSheet, Text, View } from 'react-native';
 
 import { AppHeader, Card, PrimaryButton, Screen, SectionHeader } from '@/components/yomyom';
 import { useI18n } from '@/i18n';
+import { useSettingsStore } from '@/stores';
 import {
   getHealthConnectStepAdapter,
   requestHealthConnectPermission,
@@ -14,6 +16,8 @@ import { radii, spacing, typography, useAppTheme, type AppColors } from '@/theme
 import { goBackOrHome } from '@/utils/navigation';
 
 const HEALTH_CONNECT_PACKAGE = 'com.google.android.apps.healthdata';
+const PUBLIC_PRIVACY_POLICY_URL = process.env.EXPO_PUBLIC_PRIVACY_POLICY_URL?.trim();
+const SUPPORT_EMAIL = process.env.EXPO_PUBLIC_SUPPORT_EMAIL?.trim();
 const HEALTH_CONNECT_EXPLANATION = [
   'We can use Android Health Connect for steps taken while the app is closed',
   'and for previous days. This requires separate consent and can be revoked',
@@ -29,7 +33,7 @@ const sections = [
   { icon: '↗', title: 'Why do we use it?', body: 'Only to calculate goal progress, statistics, and achievements, and to let you log in to your account.' },
   { icon: '⌂', title: 'Where is it stored?', body: 'Your walking history, goals, and achievements are stored in the app area on your device. Account information is encrypted in Supabase; we never receive your password as plain text. Steps are read from the sensor or Health Connect.' },
   { icon: '◇', title: 'Do we share it?', body: 'We do not use, sell, or share step, health, or account data for advertising.' },
-  { icon: '⌁', title: 'How long is it stored?', body: 'It is stored while your account exists. You can permanently delete both device and server data from the delete-account screen.' },
+  { icon: '⌁', title: 'How long is it stored?', body: 'Account data is stored while your account exists. Walking data stays on this device until you delete the account or the app.' },
 ];
 
 /**
@@ -93,6 +97,9 @@ export default function PrivacyRoute() {
   const { t } = useI18n();
   const styles = createStyles(colors);
   const healthConnect = useHealthConnectStatus();
+  const acceptPrivacyPolicy = useSettingsStore(
+    (state) => state.acceptPrivacyPolicy,
+  );
 
   return (
     <Screen scroll>
@@ -139,7 +146,32 @@ export default function PrivacyRoute() {
         </>
       ) : null}
       <Text style={styles.note}>{t(HEALTH_PERMISSION_NOTE)}</Text>
-      <PrimaryButton label={t('I understand')} onPress={goBackOrHome} />
+      {PUBLIC_PRIVACY_POLICY_URL ? (
+        <PrimaryButton
+          label={t('Open public privacy policy')}
+          onPress={() => void Linking.openURL(PUBLIC_PRIVACY_POLICY_URL)}
+          variant='secondary'
+        />
+      ) : null}
+      {SUPPORT_EMAIL ? (
+        <PrimaryButton
+          label={t('Contact privacy support')}
+          onPress={() => void Linking.openURL(`mailto:${SUPPORT_EMAIL}`)}
+          variant='ghost'
+        />
+      ) : null}
+      <PrimaryButton
+        label={t('Request account deletion')}
+        onPress={() => router.push('/account-deletion')}
+        variant='secondary'
+      />
+      <PrimaryButton
+        label={t('I understand')}
+        onPress={() => {
+          acceptPrivacyPolicy();
+          goBackOrHome();
+        }}
+      />
     </Screen>
   );
 }

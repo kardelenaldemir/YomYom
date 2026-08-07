@@ -12,4 +12,10 @@ export const deleteTranslations: Record<string, string> = {
   'Permanently delete account': 'Hesabı kalıcı olarak sil',
   Cancel: 'Vazgeç',
   'Could not delete the account.': 'Hesap silinemedi.',
+  'Account deletion': 'Hesap silme',
+  'Delete your YomYom account': 'YomYom hesabını sil',
+  'Sign in to verify that this account belongs to you.': 'Bu hesabın sana ait olduğunu doğrulamak için giriş yap.',
+  'After verification, you can permanently delete your account and the YomYom data stored on this device.': 'Doğrulamadan sonra hesabını ve bu cihazda saklanan YomYom verilerini kalıcı olarak silebilirsin.',
+  'Continue to account deletion': 'Hesap silmeye devam et',
+  'Request account deletion': 'Hesap silme talebi',
 };

@@ -11,11 +11,12 @@ export default function EntryRoute() {
   const { t } = useI18n();
   const styles = createStyles(colors);
   const authHydrated = useAuthStore((state) => state.hasHydrated);
+  const sessionReady = useAuthStore((state) => state.hasSessionReady);
   const settingsHydrated = useSettingsStore((state) => state.hasHydrated);
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const onboardingComplete = useSettingsStore((state) => state.hasCompletedOnboarding);
 
-  if (!authHydrated || !settingsHydrated) {
+  if (!authHydrated || !sessionReady || !settingsHydrated) {
     return <LoadingSplash />;
   }
   if (isAuthenticated && !onboardingComplete) return <Redirect href='/welcome' />;

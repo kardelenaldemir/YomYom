@@ -147,6 +147,7 @@ export default function StatsRoute() {
           {statusText}
         </Text>
         <Pressable
+          accessibilityLabel={t('Refresh history')}
           accessibilityRole='button'
           disabled={isRefreshing}
           onPress={() => void refreshHistory()}
@@ -173,6 +174,7 @@ export default function StatsRoute() {
           <View style={styles.segmented}>
             {[7, 30].map((value) => (
               <Pressable
+                accessibilityLabel={t('{count}D', { count: value })}
                 accessibilityRole='button'
                 accessibilityState={{ selected: range === value }}
                 key={value}

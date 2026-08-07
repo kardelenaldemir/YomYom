@@ -17,8 +17,20 @@ export function setAuthProvider(provider: AuthProvider | null): void {
   configuredAuthProvider = provider;
 }
 
-function normalizeEmail(email: string): string {
-  return email.trim().toLocaleLowerCase('en-US');
+export function subscribeToAuthProvider(): () => void {
+  if (!configuredAuthProvider) return () => undefined;
+  return configuredAuthProvider.onAuthStateChange((result) => {
+    useAuthStore.getState().applySession(result);
+  });
+}
+
+function requireAuthProvider(): AuthProvider {
+  if (!configuredAuthProvider) {
+    throw new Error(
+      'Hesap servisi yapılandırılmamış. Lütfen uygulamayı güncelleyip tekrar dene.',
+    );
+  }
+  return configuredAuthProvider;
 }
 
 function validateCredentials(credentials: AuthCredentials): void {
@@ -30,27 +42,6 @@ function validateCredentials(credentials: AuthCredentials): void {
   }
 }
 
-function createLocalUser(
-  email: string,
-  displayName: string,
-  existing?: User | null,
-): User {
-  const now = new Date().toISOString();
-  if (existing && normalizeEmail(existing.email) === normalizeEmail(email)) {
-    return { ...existing, lastLoginAt: now, updatedAt: now };
-  }
-
-  const idSeed = `${normalizeEmail(email)}:${Date.now().toString(36)}`;
-  return {
-    id: `user:${idSeed}`,
-    email: normalizeEmail(email),
-    displayName: displayName.trim() || email.split('@')[0] || 'Yürüyüş Kullanıcısı',
-    createdAt: now,
-    updatedAt: now,
-    lastLoginAt: now,
-  };
-}
-
 export interface AuthStore {
   user: User | null;
   accessToken: string | null;
@@ -58,6 +49,7 @@ export interface AuthStore {
   isLoading: boolean;
   error: string | null;
   hasHydrated: boolean;
+  hasSessionReady: boolean;
   signIn: (
     credentialsOrEmail: AuthCredentials | string,
     password?: string,
@@ -74,19 +66,22 @@ export interface AuthStore {
    * oturum kurulduğunda kullanılır; sağlayıcıyı tekrar çağırmaz.
    */
   adoptAuthenticatedUser: (user: User, accessToken?: string) => void;
+  applySession: (result: { user: User; accessToken?: string } | null) => void;
+  reconcileSession: () => Promise<void>;
   clearError: () => void;
   setHasHydrated: (value: boolean) => void;
 }
 
 export const useAuthStore = create<AuthStore>()(
   persist(
-    (set, get) => ({
+    (set) => ({
       user: null,
       accessToken: null,
       isAuthenticated: false,
       isLoading: false,
       error: null,
       hasHydrated: false,
+      hasSessionReady: false,
       signIn: async (credentialsOrEmail, password) => {
         const credentials =
           typeof credentialsOrEmail === 'string'
@@ -96,15 +91,7 @@ export const useAuthStore = create<AuthStore>()(
         set({ isLoading: true, error: null });
 
         try {
-          const result = configuredAuthProvider
-            ? await configuredAuthProvider.signIn(credentials)
-            : {
-                user: createLocalUser(
-                  credentials.email,
-                  get().user?.displayName ?? '',
-                  get().user,
-                ),
-              };
+          const result = await requireAuthProvider().signIn(credentials);
           set({
             user: result.user,
             accessToken: result.accessToken ?? null,
@@ -140,11 +127,7 @@ export const useAuthStore = create<AuthStore>()(
         set({ isLoading: true, error: null });
 
         try {
-          const result = configuredAuthProvider
-            ? await configuredAuthProvider.register(input)
-            : {
-                user: createLocalUser(input.email, input.displayName),
-              };
+          const result = await requireAuthProvider().register(input);
           set({
             user: result.user,
             accessToken: result.accessToken ?? null,
@@ -163,7 +146,7 @@ export const useAuthStore = create<AuthStore>()(
       signOut: async () => {
         set({ isLoading: true, error: null });
         try {
-          await configuredAuthProvider?.signOut?.();
+          await configuredAuthProvider?.signOut();
         } finally {
           set({
             user: null,
@@ -179,7 +162,7 @@ export const useAuthStore = create<AuthStore>()(
         try {
           // Sunucu tarafı silme başarısız olursa yerel oturumu temizlemiyoruz;
           // aksi halde kullanıcı "silindi" sanır ama hesap sunucuda durur.
-          await configuredAuthProvider?.deleteAccount?.();
+          await requireAuthProvider().deleteAccount();
           set({
             user: null,
             accessToken: null,
@@ -197,10 +180,7 @@ export const useAuthStore = create<AuthStore>()(
       resetPassword: async (email) => {
         set({ isLoading: true, error: null });
         try {
-          // Sağlayıcı yoksa (yerel geliştirme modu) sessizce başarılı sayılır;
-          // gerçek backend'de de adres kayıtlı değilse aynı davranış olur
-          // (kullanıcı numaralandırmasını önlemek için).
-          await configuredAuthProvider?.resetPassword?.(email);
+          await requireAuthProvider().resetPassword(email);
           set({ isLoading: false });
         } catch (error) {
           const message =
@@ -219,6 +199,56 @@ export const useAuthStore = create<AuthStore>()(
         });
         useUserStore.getState().setUser(user);
       },
+      applySession: (result) => {
+        if (result) {
+          set({
+            user: result.user,
+            accessToken: result.accessToken ?? null,
+            isAuthenticated: true,
+            isLoading: false,
+            error: null,
+            hasSessionReady: true,
+          });
+          useUserStore.getState().setUser(result.user);
+          return;
+        }
+
+        set({
+          user: null,
+          accessToken: null,
+          isAuthenticated: false,
+          isLoading: false,
+          error: null,
+          hasSessionReady: true,
+        });
+        useUserStore.getState().clearUser();
+      },
+      reconcileSession: async () => {
+        if (!configuredAuthProvider) {
+          useAuthStore.getState().applySession(null);
+          return;
+        }
+
+        set({ isLoading: true, error: null, hasSessionReady: false });
+        try {
+          const result = await configuredAuthProvider.getSession();
+          useAuthStore.getState().applySession(result);
+        } catch (error) {
+          const message =
+            error instanceof Error
+              ? error.message
+              : 'Oturum doğrulanamadı.';
+          set({
+            user: null,
+            accessToken: null,
+            isAuthenticated: false,
+            isLoading: false,
+            error: message,
+            hasSessionReady: true,
+          });
+          useUserStore.getState().clearUser();
+        }
+      },
       clearError: () => set({ error: null }),
       setHasHydrated: (hasHydrated) => set({ hasHydrated }),
     }),
@@ -226,10 +256,11 @@ export const useAuthStore = create<AuthStore>()(
       name: createStorageName('auth'),
       storage: yomyomStorage,
       version: STORE_STORAGE_VERSION,
-      partialize: (state) => ({
-        user: state.user,
-        isAuthenticated: state.isAuthenticated,
-      }),
+      // Supabase oturumu kendi uygulama-özel depolamasında kalıcıdır. Kullanıcı ve
+      // isAuthenticated alanlarını ayrıca saklamak, süresi biten oturumu açık
+      // gösterebilir; her açılışta sağlayıcıdan yeniden doğrulanırlar.
+      partialize: () => ({}),
+      merge: (_persistedState, currentState) => currentState,
       onRehydrateStorage: () => (state) => state?.setHasHydrated(true),
     },
   ),

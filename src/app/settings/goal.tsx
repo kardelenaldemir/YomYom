@@ -26,12 +26,12 @@ export default function GoalSettingsRoute() {
       </Card>
       <View style={styles.grid}>
         {goals.map((goal) => (
-          <Pressable key={goal} onPress={() => { setSelected(goal); setCustom(''); }} style={[styles.goal, selected === goal && !custom && styles.selected]}>
+          <Pressable accessibilityLabel={`${goal.toLocaleString(locale)} ${t('steps')}`} accessibilityRole='radio' accessibilityState={{ checked: selected === goal && !custom }} key={goal} onPress={() => { setSelected(goal); setCustom(''); }} style={[styles.goal, selected === goal && !custom && styles.selected]}>
             <Text style={styles.number}>{goal.toLocaleString(locale)}</Text><Text style={styles.label}>{t('steps')}</Text>
           </Pressable>
         ))}
       </View>
-      <View style={styles.field}><Text style={styles.fieldLabel}>{t('Custom goal')}</Text><TextInput keyboardType='number-pad' onChangeText={setCustom} placeholder={t('Between 500 and 100,000')} placeholderTextColor={colors.inkFaint} style={styles.input} value={custom} /></View>
+      <View style={styles.field}><Text style={styles.fieldLabel}>{t('Custom goal')}</Text><TextInput accessibilityLabel={t('Custom goal')} keyboardType='number-pad' onChangeText={setCustom} placeholder={t('Between 500 and 100,000')} placeholderTextColor={colors.inkFaint} style={styles.input} value={custom} /></View>
       <PrimaryButton label={t('Save goal')} onPress={() => { save(custom ? Number(custom) : selected); goBackOrHome(); }} />
     </Screen>
   );

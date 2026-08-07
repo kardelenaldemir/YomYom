@@ -4,15 +4,13 @@ Bu katman Expo SDK 57.0.0 API'lerine göre hazırlanmıştır:
 
 - [Expo Pedometer 57](https://docs.expo.dev/versions/v57.0.0/sdk/pedometer/)
 - [Expo Notifications 57](https://docs.expo.dev/versions/v57.0.0/sdk/notifications/)
-- [Expo SecureStore 57](https://docs.expo.dev/versions/v57.0.0/sdk/securestore/)
-- [NetInfo 57](https://docs.expo.dev/versions/v57.0.0/sdk/netinfo/)
 - [Expo app config 57](https://docs.expo.dev/versions/v57.0.0/config/app/)
 
 ## Native build ayarları
 
 `app.json`, üretim kimliklerini `com.yomyom.app` olarak, Android
-`ACTIVITY_RECOGNITION` iznini ve iOS Motion açıklamasını içerir. Sensör,
-bildirim ve SecureStore config plugin'leri bir native binary oluşturulurken
+`ACTIVITY_RECOGNITION` iznini ve iOS Motion açıklamasını içerir. Sensör ve
+bildirim config plugin'leri bir native binary oluşturulurken
 uygulanır. Config değişikliklerinden sonra Expo Go'yu yeniden başlatmak yeterli
 değildir; EAS Build veya yerel prebuild ile yeni binary alınmalıdır.
 
@@ -98,34 +96,17 @@ uygulama oturumunda ön planda gözlenen adımları biriktirir ve
 `isCompleteDayCount: false` döndürür. Arka planda, uygulama kapalıyken veya
 telefon yeniden başlatılırken atılan adımlar uydurulmaz.
 
-Tam gün ve geçmiş verisi için bir native Health Connect paketiyle aşağıdaki
-arayüz uygulanmalı ve uygulama başlangıcında kaydedilmelidir:
+Tam gün ve geçmiş verisi `react-native-health-connect` adaptörüyle okunur.
+`Steps` kümülatif bir kayıt olduğu için ham kayıtlar tek tek toplanmaz;
+`aggregateRecord` kullanılır. Böylece telefon ve saat gibi birden fazla veri
+kaynağı Health Connect'teki kullanıcı önceliğine göre tekilleştirilir. Health
+Connect native kod gerektirdiği için development/production build ile fiziksel
+cihazda test edilir.
 
-```ts
-import {
-  setHealthConnectStepAdapter,
-  type HealthConnectStepAdapter,
-} from '@/services/stepTracking';
-
-const adapter: HealthConnectStepAdapter = {
-  id: 'uygulanan-native-paket',
-  getAvailability: async () => 'available',
-  getPermissionStatus: async () => 'undetermined',
-  requestPermission: async () => 'granted',
-  readStepCount: async (start, end) => {
-    // Native Health Connect kayıtlarını [start, end) için topla.
-    // Manuel girilmiş kayıtları ve aynı kaynağın kopyalarını filtrele.
-    return 0;
-  },
-};
-
-setHealthConnectStepAdapter(adapter);
-```
-
-Adaptör sözleşmesi manuel girilmiş Health Connect kayıtlarını kabul etmez.
-Kullanılan native paket kayıt yöntemi/kaynak metadata'sını ayıramıyorsa o paket
-güvenilir adım kaynağı olarak bağlanmamalıdır. Health Connect native kod
-gerektirdiği için development/production build ile fiziksel cihazda test edilir.
+Health Connect izin ekranındaki gizlilik bağlantısı
+`with-health-connect-privacy-route` config plugin'i aracılığıyla herkese açık
+`yomyom://privacy` rotasına yönlendirilir. Config değişikliğinden sonra yeni
+native binary alınmalıdır.
 
 ### Gün, saat dilimi ve saat değişiklikleri
 
@@ -162,26 +143,18 @@ Yerel bildirimler Expo Go'da denenebilir. Android'de uzaktan push bildirimleri
 SDK 53 ve sonrasında development build gerektirir; bu servis uzaktan push tokenı
 toplamaz.
 
-## Ağ ve offline senkronizasyon
+## Veri saklama sınırı
 
-`getSyncConnectivity()` tek seferlik durum, `subscribeToSyncConnectivity()`
-değişiklik aboneliği verir. `canSync` yalnızca hem bağlantı hem internet
-erişilebilirliği kesin olarak `true` olduğunda açılır. `null`/bilinmeyen durum
-offline kuyruğunu boşaltmaz.
+Yürüyüş geçmişi, hedefler ve başarımlar yalnızca cihazın uygulama alanında
+saklanır; sunucuya adım verisi gönderen bir offline senkronizasyon kuyruğu yoktur.
+Supabase yalnızca hesap kimlik doğrulaması için kullanılır.
 
-`createOnlineSyncTrigger(sync)` aynı anda tek sync çalıştırır. Sync hatasında
-kuyruğu silmez; hata ve retry politikası veri katmanının sorumluluğundadır.
+## Oturum doğrulaması
 
-## Güvenli oturum
-
-`saveSecureSession()`, `getSecureSession()`, `updateSecureAccessToken()` ve
-`clearSecureSession()` access/refresh tokenlarını SecureStore'da tutar.
-AsyncStorage veya web için güvensiz fallback yoktur. Büyük profil/oyun verileri
-SecureStore'a yazılmamalıdır.
-
-Android'de uygulama silinince anahtarlar kaybolur. iOS Keychain verisi aynı
-bundle kimliğiyle yeniden kurulumda kalabilir; bu davranış garanti edilmez.
-Bozuk oturum kaydı güvenilir kabul edilmez ve temizlenir.
+Supabase oturumu uygulamanın özel SQLite localStorage alanında kalıcıdır.
+Uygulama açılışında JWT imzası, süresi ve kullanıcı kimliği `getClaims()` ile
+doğrulanmadan korumalı rotalar açılmaz. Android yedekleme kapalıdır; oturum ve
+yerel yürüyüş verileri cihaz yedeğine alınmaz.
 
 ## Fiziksel cihaz kontrol listesi
 
@@ -193,5 +166,5 @@ Bozuk oturum kaydı güvenilir kabul edilmez ve temizlenir.
 - Uygulamayı arka plana alma, kapatma ve telefonu yeniden başlatma
 - Gece yarısı, saat dilimi ve manuel saat değişikliği
 - Android 13+ bildirim izni ve kanal
-- Offline → online geçişinde tek senkronizasyon
-- Production AAB üzerinde izin metinleri ve SecureStore
+- Aynı günün Health Connect ve telefon/saat kaynaklarında çift sayılmaması
+- Production AAB üzerinde izin metinleri ve oturum doğrulaması

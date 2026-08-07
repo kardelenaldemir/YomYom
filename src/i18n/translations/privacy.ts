@@ -13,5 +13,7 @@ export const privacyTranslations: Record<string, string> = {
   'Do we share it?': 'Paylaşıyor muyuz?',
   'We do not use, sell, or share step, health, or account data for advertising.': 'Adım, sağlık ve hesap verilerini reklam amacıyla kullanmıyor, satmıyor veya reklam şirketleriyle paylaşmıyoruz.',
   'How long is it stored?': 'Ne kadar saklanıyor?',
-  'It is stored while your account exists. You can permanently delete both device and server data from the delete-account screen.': 'Hesabın var olduğu sürece saklanır. Hesap silme ekranından hem cihazdaki hem sunucudaki verilerini kalıcı olarak silebilirsin.',
+  'Account data is stored while your account exists. Walking data stays on this device until you delete the account or the app.': 'Hesap verilerin hesabın var olduğu sürece saklanır. Yürüyüş verilerin hesabı veya uygulamayı silene kadar bu cihazda kalır.',
+  'Open public privacy policy': 'Herkese açık gizlilik politikasını aç',
+  'Contact privacy support': 'Gizlilik desteğine ulaş',
 };

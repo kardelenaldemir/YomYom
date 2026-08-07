@@ -5,7 +5,6 @@ import { StyleSheet, Text, TextInput } from 'react-native';
 
 import { AppHeader, Card, PrimaryButton, Screen } from '@/components/yomyom';
 import { useI18n } from '@/i18n';
-import { clearSecureSession } from '@/services/session';
 import { useAchievementStore, useAuthStore, useNotificationStore, useSettingsStore, useStepStore } from '@/stores';
 import { radii, spacing, typography, useAppTheme, type AppColors } from '@/theme';
 import { goBackOrHome } from '@/utils/navigation';
@@ -34,7 +33,6 @@ export default function DeleteAccountRoute() {
       useSettingsStore.getState().reset();
       const storageKeys = (await AsyncStorage.getAllKeys()).filter((key) => key.startsWith('yomyom:'));
       await AsyncStorage.multiRemove(storageKeys);
-      try { await clearSecureSession(); } catch { /* SecureStore web'de bulunmayabilir. */ }
       router.replace('/');
     } catch (cause) {
       setError(cause instanceof Error ? localizeError(cause.message) : t('Could not delete the account.'));
@@ -57,8 +55,8 @@ export default function DeleteAccountRoute() {
         <Text style={styles.item}>{t('• Profile and app preferences')}</Text>
       </Card>
       <Text style={styles.prompt}>{t('Type DELETE to confirm')}</Text>
-      <TextInput autoCapitalize='characters' onChangeText={setConfirmation} placeholder={confirmationKeyword} placeholderTextColor={colors.inkFaint} style={styles.input} value={confirmation} />
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      <TextInput accessibilityLabel={t('Type DELETE to confirm')} autoCapitalize='characters' onChangeText={setConfirmation} placeholder={confirmationKeyword} placeholderTextColor={colors.inkFaint} style={styles.input} value={confirmation} />
+      {error ? <Text accessibilityRole='alert' style={styles.error}>{error}</Text> : null}
       <PrimaryButton disabled={confirmation.trim().toLocaleUpperCase(locale) !== confirmationKeyword.toLocaleUpperCase(locale)} label={t('Permanently delete account')} loading={loading} onPress={() => void removeEverything()} variant='danger' />
       <PrimaryButton label={t('Cancel')} onPress={goBackOrHome} variant='ghost' />
     </Screen>

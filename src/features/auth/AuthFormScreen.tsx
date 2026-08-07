@@ -52,7 +52,7 @@ export function AuthFormScreen({ mode, loading, error, notice, onSubmit }: AuthF
   return (
     <Screen scroll>
       <View style={styles.top}>
-        <Pressable onPress={() => router.back()} style={styles.back}>
+        <Pressable accessibilityLabel={t('Back')} accessibilityRole='button' onPress={() => router.back()} style={styles.back}>
           <Text style={styles.backText}>{t('Back')}</Text>
         </Pressable>
         <Text style={styles.brand}>YomYom</Text>
@@ -67,7 +67,7 @@ export function AuthFormScreen({ mode, loading, error, notice, onSubmit }: AuthF
           <Field label={t('Password')} value={values.password} secureTextEntry onChangeText={(password) => setValues({ ...values, password })} />
         ) : null}
         {mode === 'login' ? (
-          <Pressable onPress={() => router.push('/forgot-password')}>
+          <Pressable accessibilityRole='link' onPress={() => router.push('/forgot-password')}>
             <Text style={styles.linkRight}>{t('I forgot my password')}</Text>
           </Pressable>
         ) : null}
@@ -102,7 +102,9 @@ function Field({ label, value, onChangeText, secureTextEntry, isEmail = false }:
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
       <TextInput
+        accessibilityLabel={label}
         autoCapitalize={isEmail ? 'none' : 'sentences'}
+        autoComplete={isEmail ? 'email' : secureTextEntry ? 'current-password' : 'name'}
         keyboardType={isEmail ? 'email-address' : 'default'}
         onChangeText={onChangeText}
         placeholder={t('Enter {field}', { field: label })}
@@ -121,7 +123,7 @@ function Footer({ text, link, onPress }: { text: string; link: string; onPress: 
   return (
     <View style={styles.footer}>
       <Text style={styles.footerText}>{text}</Text>
-      <Pressable onPress={onPress}><Text style={styles.link}>{link}</Text></Pressable>
+      <Pressable accessibilityRole='link' onPress={onPress}><Text style={styles.link}>{link}</Text></Pressable>
     </View>
   );
 }

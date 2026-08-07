@@ -8,6 +8,7 @@ import {
 } from '@/services/notificationCoordinator';
 import { getLocalNotificationPermission } from '@/services/notifications';
 import {
+  useAuthStore,
   useAchievementStore,
   useNotificationStore,
   useStepStore,
@@ -22,6 +23,7 @@ function permissionStoreStatus(
 }
 
 export function NotificationAutomationBridge() {
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const preferences = useNotificationStore((state) => state.preferences);
   const notificationsHydrated = useNotificationStore(
     (state) => state.hasHydrated,
@@ -51,6 +53,11 @@ export function NotificationAutomationBridge() {
 
     let cancelled = false;
     void (async () => {
+      if (!isAuthenticated) {
+        await disableAllNotifications();
+        return;
+      }
+
       const permission = await getLocalNotificationPermission();
       if (cancelled) return;
 
@@ -84,6 +91,7 @@ export function NotificationAutomationBridge() {
     };
   }, [
     currentDailyStreak,
+    isAuthenticated,
     notificationsHydrated,
     preferences,
     setEnabled,

@@ -86,7 +86,21 @@ export const useSettingsStore = create<SettingsStore>()(
     (set, get) => ({
       ...initialSettings,
       hasHydrated: false,
-      setUserId: (userId) => set({ userId }),
+      setUserId: (userId) =>
+        set((state) => {
+          if (state.userId === userId) return state;
+          if (state.userId === null) return { userId };
+
+          // Dil ve tema cihaz tercihidir. Sağlık/ilerleme ayarları ise yeni
+          // hesaba taşınmamalıdır.
+          return {
+            ...initialSettings,
+            userId,
+            language: state.language,
+            theme: state.theme,
+            timeZone: systemTimeZone(),
+          };
+        }),
       completeOnboarding: () => set({ hasCompletedOnboarding: true }),
       resetOnboarding: () => set({ hasCompletedOnboarding: false }),
       setDailyGoal: (dailyGoal) =>

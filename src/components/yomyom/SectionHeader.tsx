@@ -41,8 +41,9 @@ export function SectionHeader({
         {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
       </View>
       {trailing ??
-        (actionLabel ? (
+        (actionLabel && onActionPress ? (
           <Pressable
+            accessibilityLabel={actionLabel}
             accessibilityRole="button"
             hitSlop={8}
             onPress={onActionPress}
@@ -50,6 +51,10 @@ export function SectionHeader({
           >
             <Text style={styles.action}>{actionLabel}</Text>
           </Pressable>
+        ) : actionLabel ? (
+          <Text accessibilityLiveRegion="polite" style={styles.action}>
+            {actionLabel}
+          </Text>
         ) : null)}
     </View>
   );

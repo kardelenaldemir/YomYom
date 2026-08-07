@@ -71,13 +71,22 @@ export const useNotificationStore = create<NotificationStore>()(
       setPermissionStatus: (permissionStatus) =>
         set({ permissionStatus }),
       setUserId: (userId) =>
-        set((state) => ({
-          preferences: {
-            ...state.preferences,
-            userId,
-            updatedAt: new Date().toISOString(),
-          },
-        })),
+        set((state) =>
+          state.preferences.userId === userId ||
+          state.preferences.userId === 'anonymous'
+            ? {
+                preferences: {
+                  ...state.preferences,
+                  userId,
+                  updatedAt: new Date().toISOString(),
+                },
+              }
+            : {
+                preferences: createDefaultPreferences(userId),
+                permissionStatus: state.permissionStatus,
+                scheduledNotifications: [],
+              },
+        ),
       setEnabled: (enabled) =>
         set((state) => ({
           preferences: {

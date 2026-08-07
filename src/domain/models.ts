@@ -232,7 +232,11 @@ export interface AuthResult {
 export interface AuthProvider {
   signIn(credentials: AuthCredentials): Promise<AuthResult>;
   register(input: RegistrationInput): Promise<AuthResult>;
-  signOut?(): Promise<void>;
-  deleteAccount?(): Promise<void>;
-  resetPassword?(email: string): Promise<void>;
+  signOut(): Promise<void>;
+  deleteAccount(): Promise<void>;
+  resetPassword(email: string): Promise<void>;
+  getSession(): Promise<AuthResult | null>;
+  onAuthStateChange(
+    listener: (result: AuthResult | null) => void,
+  ): () => void;
 }
