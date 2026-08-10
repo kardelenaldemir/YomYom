@@ -57,7 +57,7 @@
       [
         "expo-notifications",
         {
-          "color": "#208AEF",
+          "color": "#2F7D4A",
           "defaultChannel": "step-goal-reminders",
           "enableBackgroundRemoteNotifications": false
         }

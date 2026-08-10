@@ -3,10 +3,14 @@ import { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AppHeader, BroccoliMascot, Card, ProgressBar, Screen, SectionHeader, StatPill } from '@/components/yomyom';
-import { MASCOT_STAGES, mascotStageForId } from '@/domain';
+import {
+  MASCOT_STAGES,
+  calculateMascotJourneyForecast,
+  mascotStageForId,
+} from '@/domain';
 import { useI18n } from '@/i18n';
 import { requestInterstitialAd } from '@/services/adsBridge';
-import { useAdsStore, useStepStore } from '@/stores';
+import { useAdsStore, useSettingsStore, useStepStore } from '@/stores';
 import { radii, spacing, typography, useAppTheme, type AppColors } from '@/theme';
 
 export default function HomeRoute() {
@@ -15,11 +19,14 @@ export default function HomeRoute() {
   const styles = createStyles(colors);
   const today = useStepStore((state) => state.today);
   const mascotProgress = useStepStore((state) => state.mascotProgress);
+  const history = useStepStore((state) => state.history);
   const streak = useStepStore((state) => state.streak.currentDaily);
   const longestStreak = useStepStore((state) => state.streak.longestDaily);
   const isSyncing = useStepStore((state) => state.isSyncing);
   const canShowInterstitial = useAdsStore((state) => state.canShowInterstitial);
   const markInterstitialShown = useAdsStore((state) => state.markInterstitialShown);
+  const targetStageId = useSettingsStore((state) => state.yomyomTargetStage);
+  const weeklyTargetDays = useSettingsStore((state) => state.weeklyTargetDays);
   const progress = today.goal > 0 ? today.stepCount / today.goal : 0;
   const remaining = Math.max(0, today.goal - today.stepCount);
 
@@ -36,6 +43,18 @@ export default function HomeRoute() {
   const bestMascotStage = mascotStageForId(mascotProgress.bestStageId);
   const stageLabel = mascotStageLabel(mascotStage.id);
   const bestStageLabel = mascotStageLabel(bestMascotStage.id);
+  const targetStage = mascotStageForId(targetStageId);
+  const journeyForecast = calculateMascotJourneyForecast(
+    history,
+    today.date,
+    mascotProgress.currentStageId,
+    targetStageId,
+    weeklyTargetDays,
+  );
+  const journeyDateLabel = new Intl.DateTimeFormat(locale, {
+    day: 'numeric',
+    month: 'long',
+  }).format(new Date(`${journeyForecast.projectedDate}T12:00:00`));
   const messageForProgress = () => {
     if (today.stepCount >= today.goal) return t('Daily goal completed. You found a great rhythm!');
     if (today.stepCount >= today.goal / 2) return t('You’re halfway to today’s goal.');
@@ -100,6 +119,46 @@ export default function HomeRoute() {
           </View>
         </View>
       </Card>
+      <Card
+        accessibilityLabel={t('Open YomYom form plan')}
+        onPress={() => router.push('/yomyom')}
+        style={styles.journeyCard}
+        variant={streak > 0 && remaining > 0 ? 'peach' : 'tinted'}
+      >
+        <View style={styles.journeyTopRow}>
+          <View style={styles.journeyIcon}>
+            <Text style={styles.journeyIconText}>
+              {streak > 0 && remaining > 0 ? '🔥' : '◆'}
+            </Text>
+          </View>
+          <View style={styles.journeyCopy}>
+            <Text style={styles.journeyEyebrow}>{t('YOMYOM FORM PLAN')}</Text>
+            <Text style={styles.journeyTitle}>
+              {journeyForecast.isComplete
+                ? t('Your form goal is complete')
+                : t('{count} goal days until {stage}', {
+                    count: journeyForecast.goalDaysRemaining,
+                    stage: mascotStageLabel(targetStage.id),
+                  })}
+            </Text>
+            <Text style={styles.journeyDetail}>
+              {journeyForecast.isComplete
+                ? t('See the weekly plan and choose YomYom’s target form.')
+                : t('{days} days per week · estimated {date}', {
+                    days: weeklyTargetDays,
+                    date: journeyDateLabel,
+                  })}
+            </Text>
+          </View>
+          <Text style={styles.journeyChevron}>›</Text>
+        </View>
+        <ProgressBar
+          max={1}
+          value={journeyForecast.progress}
+          color={colors.brandGreen}
+          trackColor={colors.paper}
+        />
+      </Card>
       <SectionHeader title={t('Today’s summary')} actionLabel={isSyncing ? t('Syncing') : t('Live')} />
       <View style={styles.statsGrid}>
         <StatPill label={t('Streak')} value={t('{count} days', { count: streak })} tone='sun' icon={<Text>↗</Text>} style={styles.stat} />
@@ -141,6 +200,15 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   goalRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.md },
   stepGoal: { ...typography.bodyStrong, color: colors.inkMuted },
   remaining: { ...typography.label, color: colors.brandGreenDark, textAlign: 'right' },
+  journeyCard: { gap: spacing.md, marginTop: spacing.xl },
+  journeyTopRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  journeyIcon: { width: 46, height: 46, alignItems: 'center', justifyContent: 'center', borderRadius: radii.md, backgroundColor: colors.paper },
+  journeyIconText: { ...typography.h3, color: colors.brandGreenDark },
+  journeyCopy: { flex: 1 },
+  journeyEyebrow: { ...typography.overline, color: colors.brandGreenDark },
+  journeyTitle: { ...typography.bodyStrong, color: colors.ink, marginTop: spacing.xs },
+  journeyDetail: { ...typography.caption, color: colors.inkMuted, marginTop: spacing.xs },
+  journeyChevron: { fontSize: 28, color: colors.inkMuted },
   statsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
   stat: { width: '47%' },
   streakCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginTop: spacing.xl },

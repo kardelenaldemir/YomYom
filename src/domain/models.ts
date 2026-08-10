@@ -153,6 +153,7 @@ export interface NotificationPreference {
   goalReminders: boolean;
   progressUpdates: boolean;
   streakReminders: boolean;
+  journeyUpdates: boolean;
   achievementUpdates: boolean;
   reminderTimes: string[];
   quietHours: NotificationQuietHours;

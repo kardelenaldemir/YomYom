@@ -42,6 +42,13 @@ export default function AppTabsLayout() {
         }}
       />
       <Tabs.Screen
+        name='yomyom'
+        options={{
+          title: 'YomYom',
+          tabBarIcon: ({ color }) => tabIcon('◆', color),
+        }}
+      />
+      <Tabs.Screen
         name='achievements'
         options={{
           title: t('Achievements'),

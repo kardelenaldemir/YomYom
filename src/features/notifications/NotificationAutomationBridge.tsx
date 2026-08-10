@@ -1,6 +1,11 @@
 import { useEffect, useRef } from 'react';
 
 import {
+  calculateMascotJourneyForecast,
+  calculateWeeklyCommitmentProgress,
+  calculateWeeklyCommitmentStreak,
+} from '@/domain';
+import {
   disableAllNotifications,
   notifyCrossedProgressMilestones,
   notifyUnlockedAchievements,
@@ -11,6 +16,7 @@ import {
   useAuthStore,
   useAchievementStore,
   useNotificationStore,
+  useSettingsStore,
   useStepStore,
 } from '@/stores';
 
@@ -34,10 +40,38 @@ export function NotificationAutomationBridge() {
   );
 
   const today = useStepStore((state) => state.today);
+  const history = useStepStore((state) => state.history);
+  const mascotStageId = useStepStore(
+    (state) => state.mascotProgress.currentStageId,
+  );
   const currentDailyStreak = useStepStore(
     (state) => state.streak.currentDaily,
   );
   const stepsHydrated = useStepStore((state) => state.hasHydrated);
+  const targetStageId = useSettingsStore(
+    (state) => state.yomyomTargetStage,
+  );
+  const weeklyTargetDays = useSettingsStore(
+    (state) => state.weeklyTargetDays,
+  );
+  const allRecords = [...history, today];
+  const journeyForecast = calculateMascotJourneyForecast(
+    history,
+    today.date,
+    mascotStageId,
+    targetStageId,
+    weeklyTargetDays,
+  );
+  const weeklyProgress = calculateWeeklyCommitmentProgress(
+    allRecords,
+    today.date,
+    weeklyTargetDays,
+  );
+  const currentWeeklyStreak = calculateWeeklyCommitmentStreak(
+    allRecords,
+    today.date,
+    weeklyTargetDays,
+  ).current;
 
   const achievements = useAchievementStore((state) => state.achievements);
   const newlyUnlocked = useAchievementStore((state) => state.newlyUnlocked);
@@ -77,6 +111,15 @@ export function NotificationAutomationBridge() {
         await reconcileNotificationSchedules(
           preferences,
           currentDailyStreak > 0,
+          {
+            currentStreak: currentDailyStreak,
+            goalDaysRemaining: journeyForecast.goalDaysRemaining,
+            targetStageId,
+            weeklyTargetDays,
+            weeklyCompletedDays: weeklyProgress.completedDays,
+            weeklyDaysRemaining: weeklyProgress.remainingDays,
+            weeklyStreak: currentWeeklyStreak,
+          },
         );
       } catch {
         if (!cancelled) {
@@ -91,12 +134,18 @@ export function NotificationAutomationBridge() {
     };
   }, [
     currentDailyStreak,
+    journeyForecast.goalDaysRemaining,
     isAuthenticated,
     notificationsHydrated,
     preferences,
     setEnabled,
     setPermissionStatus,
     stepsHydrated,
+    targetStageId,
+    weeklyProgress.completedDays,
+    weeklyProgress.remainingDays,
+    currentWeeklyStreak,
+    weeklyTargetDays,
   ]);
 
   useEffect(() => {

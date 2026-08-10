@@ -110,6 +110,54 @@ function calculateWeeklyRuns(
   return { current, longest: Math.max(longest, directLongest) };
 }
 
+export interface WeeklyCommitmentStreak {
+  current: number;
+  longest: number;
+}
+
+export interface WeeklyCommitmentProgress {
+  completedDays: number;
+  targetDays: number;
+  remainingDays: number;
+}
+
+function normalizeRequiredDays(requiredDays: number): number {
+  return Number.isFinite(requiredDays)
+    ? Math.min(7, Math.max(1, Math.round(requiredDays)))
+    : COMPLETE_WEEK_GOAL_DAYS;
+}
+
+export function calculateWeeklyCommitmentProgress(
+  records: readonly DailyStepRecord[],
+  today: ISODateKey,
+  requiredDays: number,
+): WeeklyCommitmentProgress {
+  const targetDays = normalizeRequiredDays(requiredDays);
+  const weekStart = getIsoWeekStart(today);
+  const completedDays = completedDateKeys(records).filter(
+    (date) => date >= weekStart && date <= today,
+  ).length;
+
+  return {
+    completedDays,
+    targetDays,
+    remainingDays: Math.max(0, targetDays - completedDays),
+  };
+}
+
+export function calculateWeeklyCommitmentStreak(
+  records: readonly DailyStepRecord[],
+  today: ISODateKey,
+  requiredDays: number,
+): WeeklyCommitmentStreak {
+  const safeRequiredDays = normalizeRequiredDays(requiredDays);
+  const dates = completedDateKeys(records).filter(
+    (date) => compareDateKeys(date, today) <= 0,
+  );
+
+  return calculateWeeklyRuns(dates, today, safeRequiredDays);
+}
+
 export function calculateStepStreak(
   userId: string,
   records: readonly DailyStepRecord[],
@@ -121,8 +169,8 @@ export function calculateStepStreak(
   );
   const completed = new Set(dates);
   const currentStart = completed.has(today) ? today : addDays(today, -1);
-  const weekly = calculateWeeklyRuns(
-    dates,
+  const weekly = calculateWeeklyCommitmentStreak(
+    records,
     today,
     COMPLETE_WEEK_GOAL_DAYS,
   );

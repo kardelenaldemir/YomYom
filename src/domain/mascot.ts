@@ -1,4 +1,5 @@
 import {
+  addDays,
   differenceInCalendarDays,
   isDateKey,
 } from './date';
@@ -46,6 +47,39 @@ export interface MascotProgress {
   lastEvaluatedDate: ISODateKey | null;
 }
 
+export interface MascotJourneyForecast {
+  currentPoints: number;
+  targetPoints: number;
+  targetStage: MascotStageDefinition;
+  goalDaysRemaining: number;
+  calendarDaysRemaining: number;
+  weeklyTargetDays: number;
+  projectedDate: ISODateKey;
+  progress: number;
+  isComplete: boolean;
+}
+
+export function projectGoalDaysAtWeeklyPace(
+  currentDate: ISODateKey,
+  goalDaysRemaining: number,
+  weeklyTargetDays: number,
+): { calendarDaysRemaining: number; projectedDate: ISODateKey } {
+  const safeGoalDays = Number.isFinite(goalDaysRemaining)
+    ? Math.max(0, Math.ceil(goalDaysRemaining))
+    : 0;
+  const safeWeeklyTarget = Number.isFinite(weeklyTargetDays)
+    ? Math.min(7, Math.max(1, Math.round(weeklyTargetDays)))
+    : 7;
+  const calendarDaysRemaining = safeGoalDays === 0
+    ? 0
+    : Math.ceil((safeGoalDays * 7) / safeWeeklyTarget);
+
+  return {
+    calendarDaysRemaining,
+    projectedDate: addDays(currentDate, calendarDaysRemaining),
+  };
+}
+
 function isMascotStageId(value: unknown): value is MascotStageId {
   return (
     typeof value === 'string' &&
@@ -72,6 +106,17 @@ function activityRatio(day: MascotActivityDay): number {
   return Math.min(1, day.stepCount / day.goal);
 }
 
+function recentActivityRatios(
+  history: readonly MascotActivityDay[],
+  currentDate: ISODateKey,
+): number[] {
+  return history
+    .filter((day) => isValidClosedActivityDay(day, currentDate))
+    .sort((left, right) => right.date.localeCompare(left.date))
+    .slice(0, MASCOT_ACTIVITY_WINDOW_DAYS)
+    .map(activityRatio);
+}
+
 /**
  * Son 14 geçerli, kapanmış günün hedef oranlarını toplar. Gelecek günler ve
  * sensör verisi alınamayan günler puan üretmez; yeni kullanıcı bu nedenle
@@ -81,11 +126,10 @@ export function calculateMascotActivityPoints(
   history: readonly MascotActivityDay[],
   currentDate: ISODateKey,
 ): number {
-  return history
-    .filter((day) => isValidClosedActivityDay(day, currentDate))
-    .sort((left, right) => right.date.localeCompare(left.date))
-    .slice(0, MASCOT_ACTIVITY_WINDOW_DAYS)
-    .reduce((total, day) => total + activityRatio(day), 0);
+  return recentActivityRatios(history, currentDate).reduce(
+    (total, ratio) => total + ratio,
+    0,
+  );
 }
 
 /** 0-1 aralığında normalize edilmiş 14 günlük hareket puanı. */
@@ -140,6 +184,88 @@ export function mascotStageForRecentActivity(
   return mascotStageForActivityPoints(
     calculateMascotActivityPoints(history, currentDate),
   );
+}
+
+/**
+ * Projects when a target form can be reached at the selected weekly goal-day
+ * pace. The activity simulation keeps the same rolling 14-valid-day window as
+ * the real mascot progression and respects the one-stage-per-goal-day limit
+ * used by `advanceMascotProgress`.
+ */
+export function calculateMascotJourneyForecast(
+  history: readonly MascotActivityDay[],
+  currentDate: ISODateKey,
+  currentStageId: MascotStageId,
+  targetStageId: MascotStageId,
+  weeklyTargetDays: number = 7,
+): MascotJourneyForecast {
+  const normalizedWeeklyTargetDays = Number.isFinite(weeklyTargetDays)
+    ? Math.min(7, Math.max(1, Math.round(weeklyTargetDays)))
+    : 7;
+  const currentStage = mascotStageForId(currentStageId);
+  const targetStage = mascotStageForId(targetStageId);
+  const ratios = recentActivityRatios(history, currentDate);
+  const currentPoints = ratios.reduce((total, ratio) => total + ratio, 0);
+  const targetPoints = targetStage.minActivityPoints;
+  const isAlreadyComplete = currentStage.level >= targetStage.level;
+
+  if (isAlreadyComplete) {
+    return {
+      currentPoints,
+      targetPoints,
+      targetStage,
+      goalDaysRemaining: 0,
+      calendarDaysRemaining: 0,
+      weeklyTargetDays: normalizedWeeklyTargetDays,
+      projectedDate: currentDate,
+      progress: 1,
+      isComplete: true,
+    };
+  }
+
+  let projectedRatios = [...ratios];
+  let projectedLevel = currentStage.level;
+  let goalDaysRemaining = 0;
+
+  while (goalDaysRemaining < MASCOT_ACTIVITY_WINDOW_DAYS) {
+    goalDaysRemaining += 1;
+    projectedRatios = [1, ...projectedRatios].slice(
+      0,
+      MASCOT_ACTIVITY_WINDOW_DAYS,
+    );
+    const projectedPoints = projectedRatios.reduce(
+      (total, ratio) => total + ratio,
+      0,
+    );
+    const activityLevel = mascotStageForActivityPoints(projectedPoints).level;
+    projectedLevel = Math.min(projectedLevel + 1, activityLevel);
+
+    if (
+      projectedLevel >= targetStage.level &&
+      projectedPoints >= targetPoints
+    ) {
+      break;
+    }
+  }
+
+  const paceProjection = projectGoalDaysAtWeeklyPace(
+    currentDate,
+    goalDaysRemaining,
+    normalizedWeeklyTargetDays,
+  );
+
+  return {
+    currentPoints,
+    targetPoints,
+    targetStage,
+    goalDaysRemaining,
+    calendarDaysRemaining: paceProjection.calendarDaysRemaining,
+    weeklyTargetDays: normalizedWeeklyTargetDays,
+    projectedDate: paceProjection.projectedDate,
+    progress:
+      targetPoints === 0 ? 1 : Math.min(1, currentPoints / targetPoints),
+    isComplete: false,
+  };
 }
 
 export function createInitialMascotProgress(): MascotProgress {

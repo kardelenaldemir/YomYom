@@ -6,6 +6,7 @@ import {
   advanceMascotProgress,
   calculateMascotActivityPoints,
   calculateMascotActivityScore,
+  calculateMascotJourneyForecast,
   createInitialMascotProgress,
   mascotStageForActivityPoints,
   mascotStageForFitnessLevel,
@@ -191,5 +192,81 @@ describe('brokoli maskot hareket formları', () => {
     expect(mascotStageForFitnessLevel(4).id).toBe('balanced');
     expect(mascotStageForFitnessLevel(99).id).toBe('very-fit');
     expect(mascotStageForFitnessLevel(Number.NaN).id).toBe('balanced');
+  });
+
+  it('form hedefi için gereken tam hedef günlerini ve tarihi hesaplar', () => {
+    const forecast = calculateMascotJourneyForecast(
+      [],
+      '2026-08-10',
+      'very-plump',
+      'fit',
+    );
+
+    expect(forecast.goalDaysRemaining).toBe(10);
+    expect(forecast.projectedDate).toBe('2026-08-20');
+    expect(forecast.progress).toBe(0);
+    expect(forecast.isComplete).toBe(false);
+  });
+
+  it('seçilen haftalık tempoya göre tahmini takvim tarihini değiştirir', () => {
+    const threeDayPace = calculateMascotJourneyForecast(
+      [],
+      '2026-08-10',
+      'very-plump',
+      'fit',
+      3,
+    );
+    const fiveDayPace = calculateMascotJourneyForecast(
+      [],
+      '2026-08-10',
+      'very-plump',
+      'fit',
+      5,
+    );
+    const sevenDayPace = calculateMascotJourneyForecast(
+      [],
+      '2026-08-10',
+      'very-plump',
+      'fit',
+      7,
+    );
+
+    expect(threeDayPace.goalDaysRemaining).toBe(10);
+    expect(threeDayPace.calendarDaysRemaining).toBe(24);
+    expect(threeDayPace.projectedDate).toBe('2026-09-03');
+    expect(fiveDayPace.calendarDaysRemaining).toBe(14);
+    expect(fiveDayPace.projectedDate).toBe('2026-08-24');
+    expect(sevenDayPace.calendarDaysRemaining).toBe(10);
+    expect(sevenDayPace.projectedDate).toBe('2026-08-20');
+  });
+
+  it('yüksek aktivite puanında günde tek kademe ilerleme sınırını tahmine katar', () => {
+    const tenGoalDays = closedFortnight
+      .slice(4)
+      .map((date) => activityDay(date, 1));
+    const forecast = calculateMascotJourneyForecast(
+      tenGoalDays,
+      '2026-08-15',
+      'very-plump',
+      'fit',
+    );
+
+    expect(forecast.currentPoints).toBe(10);
+    expect(forecast.goalDaysRemaining).toBe(5);
+  });
+
+  it('14 günlük pencerede eski kısmi günlerin çıkmasını simüle eder', () => {
+    const halfGoalFortnight = closedFortnight.map((date) =>
+      activityDay(date, 0.5),
+    );
+    const forecast = calculateMascotJourneyForecast(
+      halfGoalFortnight,
+      '2026-08-15',
+      'balanced',
+      'active',
+    );
+
+    expect(forecast.currentPoints).toBe(7);
+    expect(forecast.goalDaysRemaining).toBe(2);
   });
 });

@@ -1,4 +1,6 @@
 export const settingsTranslations: Record<string, string> = {
+  'YomYom journey': 'YomYom yolculuğu',
+  'Personalized updates about the next form and target date.': 'Sonraki form ve hedef tarihiyle ilgili kişisel güncellemeler.',
   'A pace that suits you': 'Sana uygun tempo',
   'Daily step goal': 'Günlük adım hedefi',
   'An achievable goal makes consistency easier.': 'Başarılabilir bir hedef süreklilik kurmayı kolaylaştırır.',

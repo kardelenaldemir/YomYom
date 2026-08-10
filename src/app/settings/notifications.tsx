@@ -81,6 +81,7 @@ export default function NotificationSettingsRoute() {
         | 'goalReminders'
         | 'progressUpdates'
         | 'streakReminders'
+        | 'journeyUpdates'
         | 'achievementUpdates'
       >
     >,
@@ -114,6 +115,7 @@ export default function NotificationSettingsRoute() {
       <SettingSwitch label={t('Goal reminders')} detail={t('A short walk suggestion for your daily goal.')} value={preferences.goalReminders} disabled={!preferences.enabled || busy} onChange={(goalReminders) => void updateNotificationPreference({ goalReminders })} />
       <SettingSwitch label={t('Progress updates')} detail={t('Notifies you at milestones such as 50% and 75%.')} value={preferences.progressUpdates} disabled={!preferences.enabled || busy} onChange={(progressUpdates) => void updateNotificationPreference({ progressUpdates })} />
       <SettingSwitch label={t('Streak reminders')} detail={t('Gently reminds you of your ongoing walking rhythm.')} value={preferences.streakReminders} disabled={!preferences.enabled || busy} onChange={(streakReminders) => void updateNotificationPreference({ streakReminders })} />
+      <SettingSwitch label={t('YomYom journey')} detail={t('Personalized updates about the next form and target date.')} value={preferences.journeyUpdates} disabled={!preferences.enabled || busy} onChange={(journeyUpdates) => void updateNotificationPreference({ journeyUpdates })} />
       <SettingSwitch label={t('Achievement updates')} detail={t('Shows when you unlock a new badge.')} value={preferences.achievementUpdates} disabled={!preferences.enabled || busy} onChange={(achievementUpdates) => void updateNotificationPreference({ achievementUpdates })} />
       <Card variant='tinted'><Text style={styles.quietTitle}>{t('Quiet hours · 22:00–08:00')}</Text><Text style={styles.quietDetail}>{t('Walking notifications are not sent during these hours.')}</Text></Card>
       {message ? <Text style={styles.message}>{message}</Text> : null}
