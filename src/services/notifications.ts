@@ -437,7 +437,7 @@ export async function scheduleDailyStreakReminder(
     ? translate(language, mascotEnglish[options.targetStageId])
     : null;
   const title = goalDaysRemaining > 0 && targetStage
-    ? translate(language, 'YomYom is {count} goal days from {stage}', {
+    ? translate(language, 'YomYom is {count} 10K-step days from {stage}', {
         count: goalDaysRemaining,
         stage: targetStage,
       })

@@ -103,7 +103,7 @@ export default function YomYomJourneyRoute() {
 
   const headline = forecast.isComplete
     ? t('You reached your YomYom form goal')
-    : t('{count} goal days to the next form', {
+    : t('{count} 10K-step days to the next form', {
         count: forecast.goalDaysRemaining,
       });
   const forecastDetail = forecast.isComplete
@@ -184,7 +184,7 @@ export default function YomYomJourneyRoute() {
           </Text>
           <Text style={styles.missionDetail}>
             {remainingSteps === 0
-              ? t('Your goal day will count toward YomYom’s form tomorrow.')
+              ? t('Today’s steps will count toward YomYom’s form tomorrow.')
               : streak.currentDaily > 0
                 ? t('Finish at your own pace to keep your {count}-day rhythm.', {
                     count: streak.currentDaily,
@@ -294,7 +294,7 @@ export default function YomYomJourneyRoute() {
                 })}
               </Text>
               <Text style={styles.planImpactDetail}>
-                {t('At {days} days per week, {goalDays} goal days take about {calendarDays} calendar days.', {
+                {t('At {days} days per week, {goalDays} 10K-step days take about {calendarDays} calendar days.', {
                   days: weeklyTargetDays,
                   goalDays: forecast.goalDaysRemaining,
                   calendarDays: forecast.calendarDaysRemaining,
@@ -355,7 +355,9 @@ export default function YomYomJourneyRoute() {
                 {mascotStageLabel(stage.id)}
               </Text>
               <Text style={styles.stageChoiceDetail}>
-                {t('{count} points', { count: stage.minActivityPoints })}
+                {t('{count} steps/day avg', {
+                  count: formatNumber(stage.minAverageDailySteps),
+                })}
               </Text>
             </Pressable>
           );

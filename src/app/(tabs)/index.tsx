@@ -111,7 +111,7 @@ export default function HomeRoute() {
               />
             ))}
           </View>
-          <Text style={styles.stageCaption}>{t('Movement form from the last 14 valid days · {level}/7 · Best: {best}', { level: mascotStage.level, best: bestStageLabel })}</Text>
+          <Text style={styles.stageCaption}>{t('Movement form from the last 7 days · {level}/7 · Best: {best}', { level: mascotStage.level, best: bestStageLabel })}</Text>
           <ProgressBar value={today.stepCount} max={today.goal} showPercentage size='large' />
           <View style={styles.goalRow}>
             <Text style={styles.stepGoal}>{t('Goal: {count} steps', { count: formatNumber(today.goal) })}</Text>
@@ -136,7 +136,7 @@ export default function HomeRoute() {
             <Text style={styles.journeyTitle}>
               {journeyForecast.isComplete
                 ? t('Your form goal is complete')
-                : t('{count} goal days until {stage}', {
+                : t('{count} 10K-step days until {stage}', {
                     count: journeyForecast.goalDaysRemaining,
                     stage: mascotStageLabel(targetStage.id),
                   })}
