@@ -25,6 +25,7 @@ function createDefaultPreferences(
     goalReminders: true,
     progressUpdates: true,
     streakReminders: true,
+    journeyUpdates: true,
     achievementUpdates: true,
     reminderTimes: ['18:00'],
     quietHours: {
@@ -153,6 +154,23 @@ export const useNotificationStore = create<NotificationStore>()(
         permissionStatus: state.permissionStatus,
         scheduledNotifications: state.scheduledNotifications,
       }),
+      merge: (persistedState, currentState) => {
+        const persisted = (persistedState ?? {}) as Partial<NotificationStore>;
+        const persistedPreferences = (persisted.preferences ?? {}) as Partial<NotificationPreference>;
+
+        return {
+          ...currentState,
+          ...persisted,
+          preferences: {
+            ...currentState.preferences,
+            ...persistedPreferences,
+            quietHours: {
+              ...currentState.preferences.quietHours,
+              ...persistedPreferences.quietHours,
+            },
+          },
+        };
+      },
       onRehydrateStorage: () => (state) => state?.setHasHydrated(true),
     },
   ),

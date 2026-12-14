@@ -15,6 +15,7 @@ import type {
   DistanceUnit,
   UserSettings,
 } from '../domain/models';
+import type { MascotStageId } from '../domain/mascot';
 import { toNonNegativeInteger } from '../domain/progression';
 import { createStorageName, yomyomStorage } from './persist';
 
@@ -46,6 +47,8 @@ export interface SettingsStore {
   timeZone: string;
   heightCm?: number;
   weightKg?: number;
+  yomyomTargetStage: MascotStageId;
+  weeklyTargetDays: number;
   privacyConsentAt?: string;
   hasHydrated: boolean;
   setUserId: (userId: string | null) => void;
@@ -61,6 +64,8 @@ export interface SettingsStore {
   setDistanceUnit: (unit: DistanceUnit) => void;
   setTimeZone: (timeZone: string) => void;
   setBodyMetrics: (heightCm?: number, weightKg?: number) => void;
+  setYomYomTargetStage: (stage: MascotStageId) => void;
+  setWeeklyTargetDays: (days: number) => void;
   acceptPrivacyPolicy: (acceptedAt?: string) => void;
   getSettings: () => UserSettings;
   reset: () => void;
@@ -78,6 +83,8 @@ const initialSettings = {
   timeZone: systemTimeZone(),
   heightCm: undefined,
   weightKg: undefined,
+  yomyomTargetStage: 'fit' as MascotStageId,
+  weeklyTargetDays: 5,
   privacyConsentAt: undefined,
 };
 
@@ -126,6 +133,15 @@ export const useSettingsStore = create<SettingsStore>()(
               ? Math.round(weightKg * 10) / 10
               : undefined,
         }),
+      setYomYomTargetStage: (yomyomTargetStage) =>
+        set({ yomyomTargetStage }),
+      setWeeklyTargetDays: (days) =>
+        set({
+          weeklyTargetDays: Math.min(
+            7,
+            Math.max(3, Math.round(Number.isFinite(days) ? days : 5)),
+          ),
+        }),
       acceptPrivacyPolicy: (acceptedAt = new Date().toISOString()) =>
         set({ privacyConsentAt: acceptedAt }),
       getSettings: () => {
@@ -165,6 +181,8 @@ export const useSettingsStore = create<SettingsStore>()(
         timeZone: state.timeZone,
         heightCm: state.heightCm,
         weightKg: state.weightKg,
+        yomyomTargetStage: state.yomyomTargetStage,
+        weeklyTargetDays: state.weeklyTargetDays,
         privacyConsentAt: state.privacyConsentAt,
       }),
       onRehydrateStorage: () => (state) => state?.setHasHydrated(true),

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 
+import { calculateMascotJourneyForecast, nextMascotStage } from '@/domain';
 import {
   disableAllNotifications,
   notifyCrossedProgressMilestones,
@@ -34,10 +35,22 @@ export function NotificationAutomationBridge() {
   );
 
   const today = useStepStore((state) => state.today);
+  const history = useStepStore((state) => state.history);
+  const mascotStageId = useStepStore(
+    (state) => state.mascotProgress.currentStageId,
+  );
   const currentDailyStreak = useStepStore(
     (state) => state.streak.currentDaily,
   );
   const stepsHydrated = useStepStore((state) => state.hasHydrated);
+  // Hatırlatma her zaman bir sonraki formu hedef alır.
+  const targetStageId = nextMascotStage(mascotStageId).id;
+  const journeyForecast = calculateMascotJourneyForecast(
+    history,
+    today.date,
+    mascotStageId,
+    targetStageId,
+  );
 
   const achievements = useAchievementStore((state) => state.achievements);
   const newlyUnlocked = useAchievementStore((state) => state.newlyUnlocked);
@@ -77,6 +90,11 @@ export function NotificationAutomationBridge() {
         await reconcileNotificationSchedules(
           preferences,
           currentDailyStreak > 0,
+          {
+            currentStreak: currentDailyStreak,
+            goalDaysRemaining: journeyForecast.goalDaysRemaining,
+            targetStageId,
+          },
         );
       } catch {
         if (!cancelled) {
@@ -91,12 +109,14 @@ export function NotificationAutomationBridge() {
     };
   }, [
     currentDailyStreak,
+    journeyForecast.goalDaysRemaining,
     isAuthenticated,
     notificationsHydrated,
     preferences,
     setEnabled,
     setPermissionStatus,
     stepsHydrated,
+    targetStageId,
   ]);
 
   useEffect(() => {

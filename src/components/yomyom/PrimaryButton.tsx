@@ -101,7 +101,10 @@ export function PrimaryButton({
         style,
       ]}
     >
-      <View style={[styles.content, loading && styles.hidden]}>
+      <View
+        collapsable={false}
+        style={[styles.content, loading && styles.hidden]}
+      >
         {leadingIcon ? <View style={styles.icon}>{leadingIcon}</View> : null}
         <Text style={[styles.label, { color: foreground }]}>{label}</Text>
         {trailingIcon ? <View style={styles.icon}>{trailingIcon}</View> : null}

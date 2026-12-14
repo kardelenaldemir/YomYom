@@ -14,7 +14,11 @@ import {
   calculateWalkingStatistics,
   isTrustedStepRecord,
 } from '../src/domain/statistics';
-import { calculateStepStreak } from '../src/domain/streaks';
+import {
+  calculateStepStreak,
+  calculateWeeklyCommitmentProgress,
+  calculateWeeklyCommitmentStreak,
+} from '../src/domain/streaks';
 import { formatDistance } from '../src/utils/format';
 
 describe('adım ilerlemesi', () => {
@@ -106,6 +110,38 @@ describe('yürüyüş serileri ve başarımlar', () => {
 
     expect(streak.currentDaily).toBe(3);
     expect(streak.longestDaily).toBe(3);
+  });
+
+  it('kişisel haftalık hedef ilerlemesini ve serisini seçilen tempoyla hesaplar', () => {
+    const completedDates = [
+      '2026-07-27',
+      '2026-07-28',
+      '2026-07-29',
+      '2026-08-03',
+      '2026-08-04',
+      '2026-08-05',
+      '2026-08-10',
+    ];
+    const records = completedDates.map((date) => ({
+      ...createEmptyDailyStepRecord(
+        'user-1',
+        date,
+        4_000,
+        `${date}T20:00:00.000Z`,
+      ),
+      stepCount: 4_000,
+      goalPercentage: 100,
+    }));
+
+    expect(
+      calculateWeeklyCommitmentProgress(records, '2026-08-10', 3),
+    ).toEqual({ completedDays: 1, targetDays: 3, remainingDays: 2 });
+    expect(
+      calculateWeeklyCommitmentStreak(records, '2026-08-10', 3),
+    ).toEqual({ current: 2, longest: 2 });
+    expect(
+      calculateWeeklyCommitmentStreak(records, '2026-08-10', 5),
+    ).toEqual({ current: 0, longest: 0 });
   });
 
   it('ulaşılan kilometre taşını bir kez yeni başarım olarak açar', () => {

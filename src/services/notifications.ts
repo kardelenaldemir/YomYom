@@ -4,9 +4,10 @@ import { Platform } from 'react-native';
 import type {
   Achievement,
   AppLanguage,
+  MascotStageId,
   ScheduledNotification,
 } from '@/domain';
-import { achievementEnglish } from '@/i18n/catalog';
+import { achievementEnglish, mascotEnglish } from '@/i18n/catalog';
 import { localeForLanguage, translate } from '@/i18n';
 import { settingsStore } from '@/stores/settingsStore';
 
@@ -46,6 +47,16 @@ export interface GoalReminderMessage {
 export interface DailyGoalReminderOptions {
   hour: number;
   minute: number;
+}
+
+export interface DailyJourneyReminderOptions extends DailyGoalReminderOptions {
+  currentStreak?: number;
+  goalDaysRemaining?: number;
+  targetStageId?: MascotStageId;
+  weeklyTargetDays?: number;
+  weeklyCompletedDays?: number;
+  weeklyDaysRemaining?: number;
+  weeklyStreak?: number;
 }
 
 export interface GoalProgressReminderOptions {
@@ -179,7 +190,7 @@ export async function configureLocalNotifications(): Promise<void> {
         importance: Notifications.AndroidImportance.DEFAULT,
         enableVibrate: true,
         vibrationPattern: [0, 180],
-        lightColor: '#208AEF',
+        lightColor: '#2F7D4A',
         lockscreenVisibility:
           Notifications.AndroidNotificationVisibility.PRIVATE,
         showBadge: false,
@@ -396,20 +407,75 @@ export async function scheduleDailyGoalReminder(
 }
 
 export async function scheduleDailyStreakReminder(
-  options: DailyGoalReminderOptions,
+  options: DailyJourneyReminderOptions,
 ): Promise<string> {
   assertDailyTime(options.hour, options.minute);
   const Notifications = await assertCanSchedule();
   const language = settingsStore.getState().language;
+  const goalDaysRemaining = Math.max(
+    0,
+    Math.floor(options.goalDaysRemaining ?? 0),
+  );
+  const currentStreak = Math.max(0, Math.floor(options.currentStreak ?? 0));
+  const weeklyTargetDays = Math.min(
+    7,
+    Math.max(1, Math.floor(options.weeklyTargetDays ?? 7)),
+  );
+  const weeklyCompletedDays = Math.max(
+    0,
+    Math.floor(options.weeklyCompletedDays ?? 0),
+  );
+  const weeklyDaysRemaining = Math.max(
+    0,
+    Math.floor(options.weeklyDaysRemaining ?? weeklyTargetDays),
+  );
+  const weeklyStreak = Math.max(0, Math.floor(options.weeklyStreak ?? 0));
+  const hasWeeklyPlanContext =
+    options.weeklyTargetDays !== undefined &&
+    options.weeklyDaysRemaining !== undefined;
+  const targetStage = options.targetStageId
+    ? translate(language, mascotEnglish[options.targetStageId])
+    : null;
+  const title = goalDaysRemaining > 0 && targetStage
+    ? translate(language, 'YomYom is {count} 10K-step days from {stage}', {
+        count: goalDaysRemaining,
+        stage: targetStage,
+      })
+    : translate(language, 'Keep your walking rhythm going 🌿');
+  const body = hasWeeklyPlanContext
+    ? weeklyDaysRemaining === 0
+      ? translate(language, 'You completed your {days}-day plan this week. Beautiful rhythm!', {
+          days: weeklyTargetDays,
+        })
+      : weeklyStreak > 0
+        ? translate(language, 'Complete {remaining} more goal days this week to protect your {count}-week plan streak.', {
+            remaining: weeklyDaysRemaining,
+            count: weeklyStreak,
+          })
+        : translate(language, 'Complete {remaining} more goal days this week to stay on your {days}-day plan.', {
+            remaining: weeklyDaysRemaining,
+            days: weeklyTargetDays,
+          })
+    : currentStreak > 0
+      ? translate(language, 'Complete today’s goal to protect your {count}-day rhythm.', {
+          count: currentStreak,
+        })
+      : translate(language, 'A short walk today moves YomYom toward the next form.');
 
   return Notifications.scheduleNotificationAsync({
     content: {
-      title: translate(language, 'Keep your walking rhythm going 🌿'),
-      body: translate(language, 'A short walk can help you continue your streak today.'),
+      title,
+      body,
       ...(Platform.OS === 'ios' ? { sound: 'default' as const } : {}),
       data: {
         kind: notificationDataKinds.streak,
         schedule: 'daily',
+        goalDaysRemaining,
+        targetStageId: options.targetStageId,
+        weeklyTargetDays,
+        weeklyCompletedDays,
+        weeklyDaysRemaining,
+        weeklyStreak,
       },
     },
     trigger: dailyTrigger(Notifications, options.hour, options.minute),

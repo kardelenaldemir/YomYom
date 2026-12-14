@@ -16,7 +16,8 @@ import {
   isTrustedStepRecord,
 } from '@/domain';
 import { useI18n } from '@/i18n';
-import { useStepStore } from '@/stores';
+import { requestInterstitialAd } from '@/services/adsBridge';
+import { useAdsStore, useStepStore } from '@/stores';
 import { radii, spacing, typography, useAppTheme, type AppColors } from '@/theme';
 
 export default function StatsRoute() {
@@ -107,6 +108,18 @@ export default function StatsRoute() {
         setIsRefreshing(false);
       };
     }, [refreshHistory]),
+  );
+
+  // Geçiş reklamı günde en fazla bir kez, İstatistikler açılınca gösterilir.
+  // Önceden hedef tamamlandığı anda çıkıyordu ve kutlamayı bölüyordu.
+  // Reklam hazır değilse (Expo Go, yükleme sürüyor) adsBridge sessiz kalır.
+  useFocusEffect(
+    useCallback(() => {
+      const ads = useAdsStore.getState();
+      if (!ads.hasHydrated || !ads.canShowInterstitial(today.date)) return;
+      ads.markInterstitialShown(today.date);
+      requestInterstitialAd();
+    }, [today.date]),
   );
 
   const statusText = isRefreshing

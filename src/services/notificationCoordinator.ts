@@ -1,5 +1,6 @@
 import type {
   Achievement,
+  MascotStageId,
   NotificationPreference,
   ScheduledNotification,
 } from '@/domain';
@@ -30,6 +31,16 @@ export interface StepProgressNotificationEvent {
   previousSteps: number;
   currentSteps: number;
   goal: number;
+}
+
+export interface JourneyNotificationContext {
+  currentStreak: number;
+  goalDaysRemaining: number;
+  targetStageId: MascotStageId;
+  weeklyTargetDays?: number;
+  weeklyCompletedDays?: number;
+  weeklyDaysRemaining?: number;
+  weeklyStreak?: number;
 }
 
 function parseReminderTime(value: string | undefined): {
@@ -106,6 +117,7 @@ function removeRecordedKinds(kinds: readonly NotificationScheduleKind[]): void {
 async function reconcileNow(
   preferences: NotificationPreference,
   hasActiveStreak: boolean,
+  journey?: JourneyNotificationContext,
 ): Promise<void> {
   if (!preferences.enabled) {
     await cancelAllYomYomNotifications();
@@ -140,12 +152,25 @@ async function reconcileNow(
     recordScheduled(id, 'goalReminder', nextDailyOccurrence(goalTime));
   }
 
-  if (preferences.streakReminders && hasActiveStreak) {
+  const shouldScheduleRhythmReminder =
+    (preferences.streakReminders && hasActiveStreak) ||
+    (preferences.journeyUpdates && Boolean(journey?.goalDaysRemaining));
+
+  if (shouldScheduleRhythmReminder) {
     const streakTime = outsideQuietHours(
       DEFAULT_STREAK_REMINDER,
       preferences,
     );
-    const id = await scheduleDailyStreakReminder(streakTime);
+    const id = await scheduleDailyStreakReminder({
+      ...streakTime,
+      currentStreak: journey?.currentStreak ?? (hasActiveStreak ? 1 : 0),
+      goalDaysRemaining: journey?.goalDaysRemaining,
+      targetStageId: journey?.targetStageId,
+      weeklyTargetDays: journey?.weeklyTargetDays,
+      weeklyCompletedDays: journey?.weeklyCompletedDays,
+      weeklyDaysRemaining: journey?.weeklyDaysRemaining,
+      weeklyStreak: journey?.weeklyStreak,
+    });
     recordScheduled(id, 'streak', nextDailyOccurrence(streakTime));
   }
 }
@@ -157,16 +182,19 @@ let queuedReconciliationSignature: string | null = null;
 export function reconcileNotificationSchedules(
   preferences: NotificationPreference,
   hasActiveStreak: boolean,
+  journey?: JourneyNotificationContext,
 ): Promise<void> {
   const signature = JSON.stringify({
     enabled: preferences.enabled,
     goalReminders: preferences.goalReminders,
     progressUpdates: preferences.progressUpdates,
     streakReminders: preferences.streakReminders,
+    journeyUpdates: preferences.journeyUpdates,
     achievementUpdates: preferences.achievementUpdates,
     reminderTimes: preferences.reminderTimes,
     quietHours: preferences.quietHours,
     hasActiveStreak,
+    journey,
   });
   if (
     signature === lastReconciliationSignature ||
@@ -178,7 +206,7 @@ export function reconcileNotificationSchedules(
   queuedReconciliationSignature = signature;
   const operation = reconciliationQueue
     .catch(() => undefined)
-    .then(() => reconcileNow(preferences, hasActiveStreak))
+    .then(() => reconcileNow(preferences, hasActiveStreak, journey))
     .then(() => {
       lastReconciliationSignature = signature;
     })
