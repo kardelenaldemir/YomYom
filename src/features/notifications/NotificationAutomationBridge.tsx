@@ -1,10 +1,6 @@
 import { useEffect, useRef } from 'react';
 
-import {
-  calculateMascotJourneyForecast,
-  calculateWeeklyCommitmentProgress,
-  calculateWeeklyCommitmentStreak,
-} from '@/domain';
+import { calculateMascotJourneyForecast, nextMascotStage } from '@/domain';
 import {
   disableAllNotifications,
   notifyCrossedProgressMilestones,
@@ -16,7 +12,6 @@ import {
   useAuthStore,
   useAchievementStore,
   useNotificationStore,
-  useSettingsStore,
   useStepStore,
 } from '@/stores';
 
@@ -48,30 +43,14 @@ export function NotificationAutomationBridge() {
     (state) => state.streak.currentDaily,
   );
   const stepsHydrated = useStepStore((state) => state.hasHydrated);
-  const targetStageId = useSettingsStore(
-    (state) => state.yomyomTargetStage,
-  );
-  const weeklyTargetDays = useSettingsStore(
-    (state) => state.weeklyTargetDays,
-  );
-  const allRecords = [...history, today];
+  // Hatırlatma her zaman bir sonraki formu hedef alır.
+  const targetStageId = nextMascotStage(mascotStageId).id;
   const journeyForecast = calculateMascotJourneyForecast(
     history,
     today.date,
     mascotStageId,
     targetStageId,
-    weeklyTargetDays,
   );
-  const weeklyProgress = calculateWeeklyCommitmentProgress(
-    allRecords,
-    today.date,
-    weeklyTargetDays,
-  );
-  const currentWeeklyStreak = calculateWeeklyCommitmentStreak(
-    allRecords,
-    today.date,
-    weeklyTargetDays,
-  ).current;
 
   const achievements = useAchievementStore((state) => state.achievements);
   const newlyUnlocked = useAchievementStore((state) => state.newlyUnlocked);
@@ -115,10 +94,6 @@ export function NotificationAutomationBridge() {
             currentStreak: currentDailyStreak,
             goalDaysRemaining: journeyForecast.goalDaysRemaining,
             targetStageId,
-            weeklyTargetDays,
-            weeklyCompletedDays: weeklyProgress.completedDays,
-            weeklyDaysRemaining: weeklyProgress.remainingDays,
-            weeklyStreak: currentWeeklyStreak,
           },
         );
       } catch {
@@ -142,10 +117,6 @@ export function NotificationAutomationBridge() {
     setPermissionStatus,
     stepsHydrated,
     targetStageId,
-    weeklyProgress.completedDays,
-    weeklyProgress.remainingDays,
-    currentWeeklyStreak,
-    weeklyTargetDays,
   ]);
 
   useEffect(() => {

@@ -219,6 +219,11 @@ export function mascotStageForAverageDailySteps(
     MASCOT_STAGES[0];
 }
 
+/** Bir sonraki (daha zayıf) form; en zayıf formdaysa aynısı. */
+export function nextMascotStage(stageId: MascotStageId): MascotStageDefinition {
+  return mascotStageForFitnessLevel(mascotStageForId(stageId).level + 1);
+}
+
 export function mascotStageForRecentActivity(
   history: readonly MascotActivityDay[],
   currentDate: ISODateKey,

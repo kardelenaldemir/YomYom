@@ -37,10 +37,10 @@ export interface JourneyNotificationContext {
   currentStreak: number;
   goalDaysRemaining: number;
   targetStageId: MascotStageId;
-  weeklyTargetDays: number;
-  weeklyCompletedDays: number;
-  weeklyDaysRemaining: number;
-  weeklyStreak: number;
+  weeklyTargetDays?: number;
+  weeklyCompletedDays?: number;
+  weeklyDaysRemaining?: number;
+  weeklyStreak?: number;
 }
 
 function parseReminderTime(value: string | undefined): {
@@ -154,9 +154,7 @@ async function reconcileNow(
 
   const shouldScheduleRhythmReminder =
     (preferences.streakReminders && hasActiveStreak) ||
-    (preferences.journeyUpdates &&
-      Boolean(journey?.goalDaysRemaining) &&
-      Boolean(journey?.weeklyDaysRemaining));
+    (preferences.journeyUpdates && Boolean(journey?.goalDaysRemaining));
 
   if (shouldScheduleRhythmReminder) {
     const streakTime = outsideQuietHours(

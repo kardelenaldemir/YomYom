@@ -1,31 +1,24 @@
-import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import {
   AppHeader,
   BroccoliMascot,
   Card,
-  PrimaryButton,
   ProgressBar,
   Screen,
   SectionHeader,
 } from '@/components/yomyom';
 import {
+  MASCOT_ACTIVITY_WINDOW_DAYS,
+  MASCOT_FULL_FORM_DAILY_STEPS,
+  MASCOT_STAGES,
   addDays,
-  calculateMascotJourneyForecast,
-  calculateWeeklyCommitmentProgress,
-  calculateWeeklyCommitmentStreak,
-  enumerateDateKeys,
-  getIsoWeekStart,
+  calculateMascotAverageDailySteps,
   mascotStageForId,
-  type MascotStageId,
+  nextMascotStage,
 } from '@/domain';
 import { useI18n } from '@/i18n';
-import {
-  useNotificationStore,
-  useSettingsStore,
-  useStepStore,
-} from '@/stores';
+import { useStepStore } from '@/stores';
 import {
   radii,
   spacing,
@@ -34,96 +27,56 @@ import {
   type AppColors,
 } from '@/theme';
 
-const TARGET_STAGES: readonly MascotStageId[] = [
-  'balanced',
-  'active',
-  'fit',
-  'very-fit',
-];
-const WEEKLY_TARGETS = [3, 5, 7] as const;
-
-export default function YomYomJourneyRoute() {
+/**
+ * YomYom'un haftası: maskot, son 7 günün ortalaması, o günlerin adımları ve
+ * formların hangi ortalamayla açıldığı. Tek kural var: ne kadar çok yürürsen
+ * YomYom o kadar fit olur.
+ */
+export default function YomYomWeekRoute() {
   const { colors } = useAppTheme();
   const { locale, t, formatNumber, mascotStageLabel } = useI18n();
   const styles = createStyles(colors);
   const today = useStepStore((state) => state.today);
   const history = useStepStore((state) => state.history);
-  const streak = useStepStore((state) => state.streak);
+  const streak = useStepStore((state) => state.streak.currentDaily);
   const mascotProgress = useStepStore((state) => state.mascotProgress);
-  const targetStageId = useSettingsStore(
-    (state) => state.yomyomTargetStage,
-  );
-  const weeklyTargetDays = useSettingsStore(
-    (state) => state.weeklyTargetDays,
-  );
-  const setTargetStage = useSettingsStore(
-    (state) => state.setYomYomTargetStage,
-  );
-  const setWeeklyTargetDays = useSettingsStore(
-    (state) => state.setWeeklyTargetDays,
-  );
-  const notificationsEnabled = useNotificationStore(
-    (state) => state.preferences.enabled,
-  );
 
   const currentStage = mascotStageForId(mascotProgress.currentStageId);
-  const targetStage = mascotStageForId(targetStageId);
-  const forecast = calculateMascotJourneyForecast(
-    history,
-    today.date,
-    mascotProgress.currentStageId,
-    targetStageId,
-    weeklyTargetDays,
-  );
-  const projectedDate = new Date(`${forecast.projectedDate}T12:00:00`);
-  const projectedDateLabel = new Intl.DateTimeFormat(locale, {
-    day: 'numeric',
-    month: 'long',
-  }).format(projectedDate);
-  const remainingSteps = Math.max(0, today.goal - today.stepCount);
+  const nextStage = nextMascotStage(currentStage.id);
+  const isTopForm = nextStage.level === currentStage.level;
+  const averageSteps = calculateMascotAverageDailySteps(history, today.date);
 
-  const allRecords = [...history, today];
-  const records = new Map(
-    allRecords.map((record) => [record.date, record]),
+  // Formu belirleyen günler: dünden geriye 7 takvim günü, eskiden yeniye.
+  const windowDates = Array.from(
+    { length: MASCOT_ACTIVITY_WINDOW_DAYS },
+    (_, index) => addDays(today.date, index - MASCOT_ACTIVITY_WINDOW_DAYS),
   );
-  const weekStart = getIsoWeekStart(today.date);
-  const weekDates = enumerateDateKeys(weekStart, addDays(weekStart, 6));
-  const weeklyProgress = calculateWeeklyCommitmentProgress(
-    allRecords,
-    today.date,
-    weeklyTargetDays,
-  );
-  const weeklyStreak = calculateWeeklyCommitmentStreak(
-    allRecords,
-    today.date,
-    weeklyTargetDays,
-  );
-  const completedThisWeek = weeklyProgress.completedDays;
-  const weeklyRemaining = weeklyProgress.remainingDays;
-
-  const headline = forecast.isComplete
-    ? t('You reached your YomYom form goal')
-    : t('{count} 10K-step days to the next form', {
-        count: forecast.goalDaysRemaining,
-      });
-  const forecastDetail = forecast.isComplete
-    ? t('Choose a new form goal to keep the journey moving.')
-    : t('At your {days}-day weekly pace, YomYom can reach {stage} around {date}.', {
-        days: weeklyTargetDays,
-        stage: mascotStageLabel(targetStage.id),
-        date: projectedDateLabel,
-      });
+  const stepsByDate = new Map<string, number>();
+  for (const record of history) {
+    if (record.source === 'unknown' || record.lastSyncedAt === null) continue;
+    stepsByDate.set(
+      record.date,
+      Math.max(stepsByDate.get(record.date) ?? 0, record.stepCount),
+    );
+  }
+  const compactNumber = new Intl.NumberFormat(locale, {
+    notation: 'compact',
+    maximumFractionDigits: 1,
+  });
 
   return (
     <Screen scroll edges={['top', 'left', 'right']}>
       <AppHeader
-        eyebrow={t('Your YomYom plan')}
-        title={t('Form journey')}
-        subtitle={t('A clear, gentle plan for when YomYom will change form.')}
+        eyebrow={t('YomYom’s week')}
+        title={mascotStageLabel(currentStage.id)}
+        subtitle={t('The more you walk, the fitter YomYom gets.')}
         trailing={
-          <View style={styles.headerStreak}>
+          <View
+            accessibilityLabel={t('{count}-day streak', { count: streak })}
+            style={styles.headerStreak}
+          >
             <Text style={styles.headerStreakIcon}>🔥</Text>
-            <Text style={styles.headerStreakText}>{streak.currentDaily}</Text>
+            <Text style={styles.headerStreakText}>{streak}</Text>
           </View>
         }
       />
@@ -131,7 +84,6 @@ export default function YomYomJourneyRoute() {
       <Card variant='sun' padding='none' style={styles.hero}>
         <View style={styles.heroVisual}>
           <BroccoliMascot
-            animate={false}
             stage={currentStage.id}
             stageLabel={mascotStageLabel(currentStage.id)}
             style={styles.mascot}
@@ -143,250 +95,129 @@ export default function YomYomJourneyRoute() {
           </View>
         </View>
         <View style={styles.heroCopy}>
-          <Text style={styles.heroOverline}>
-            {t('{current} → {target}', {
-              current: mascotStageLabel(currentStage.id),
-              target: mascotStageLabel(targetStage.id),
+          <Text style={styles.heroTitle}>
+            {t('This week: {count} steps a day on average', {
+              count: formatNumber(averageSteps),
             })}
           </Text>
-          <Text style={styles.heroTitle}>{headline}</Text>
-          <Text style={styles.heroDetail}>{forecastDetail}</Text>
+          <Text style={styles.heroDetail}>
+            {isTopForm
+              ? t('YomYom is in top shape. Keep averaging 10,000 steps to stay here.')
+              : t('Average {count} steps a day and YomYom becomes {stage} 💪', {
+                  count: formatNumber(nextStage.minAverageDailySteps),
+                  stage: mascotStageLabel(nextStage.id),
+                })}
+          </Text>
           <ProgressBar
-            accessibilityLabel={t('Progress toward the selected YomYom form')}
+            accessibilityLabel={t('Progress toward the next YomYom form')}
             color={colors.brandGreen}
-            max={1}
-            showPercentage
+            max={
+              isTopForm
+                ? MASCOT_FULL_FORM_DAILY_STEPS
+                : nextStage.minAverageDailySteps
+            }
             size='large'
             trackColor={colors.paper}
-            value={forecast.progress}
+            value={averageSteps}
           />
         </View>
       </Card>
 
-      <Card
-        accessibilityLabel={t('Today’s mission')}
-        variant={remainingSteps === 0 ? 'tinted' : 'peach'}
-        style={styles.missionCard}
-      >
-        <View style={styles.missionIcon}>
-          <Text style={styles.missionIconText}>
-            {remainingSteps === 0 ? '✓' : '↗'}
-          </Text>
-        </View>
-        <View style={styles.missionCopy}>
-          <Text style={styles.missionEyebrow}>{t('TODAY’S MISSION')}</Text>
-          <Text style={styles.missionTitle}>
-            {remainingSteps === 0
-              ? t('Today is secured')
-              : t('{count} steps protect today’s progress', {
-                  count: formatNumber(remainingSteps),
-                })}
-          </Text>
-          <Text style={styles.missionDetail}>
-            {remainingSteps === 0
-              ? t('Today’s steps will count toward YomYom’s form tomorrow.')
-              : streak.currentDaily > 0
-                ? t('Finish at your own pace to keep your {count}-day rhythm.', {
-                    count: streak.currentDaily,
-                  })
-                : t('Complete today to start a new rhythm.')}
-          </Text>
-        </View>
-      </Card>
-
       <SectionHeader
-        title={t('This week')}
-        subtitle={
-          weeklyRemaining === 0
-            ? t('Weekly commitment complete. Beautiful rhythm!')
-            : t('{done}/{target} goal days · {remaining} left', {
-                done: completedThisWeek,
-                target: weeklyTargetDays,
-                remaining: weeklyRemaining,
-              })
-        }
+        title={t('Last 7 days')}
+        subtitle={t('YomYom’s form comes from these days. 10,000 steps fills a bar.')}
       />
       <Card style={styles.weekCard}>
         <View style={styles.weekDays}>
-          {weekDates.map((date) => {
-            const record = records.get(date);
-            const isComplete = Boolean(
-              record && record.goal > 0 && record.stepCount >= record.goal,
-            );
-            const isToday = date === today.date;
+          {windowDates.map((date) => {
+            const steps = stepsByDate.get(date) ?? 0;
+            const fill = Math.min(1, steps / MASCOT_FULL_FORM_DAILY_STEPS);
             const dateValue = new Date(`${date}T12:00:00`);
+            const dayName = new Intl.DateTimeFormat(locale, {
+              weekday: 'short',
+            }).format(dateValue);
 
             return (
-              <View key={date} style={styles.dayItem}>
-                <Text style={[styles.dayLabel, isToday && styles.dayLabelToday]}>
-                  {new Intl.DateTimeFormat(locale, { weekday: 'narrow' }).format(
-                    dateValue,
-                  )}
+              <View
+                accessibilityLabel={t('{date}: {count} steps', {
+                  date: dayName,
+                  count: formatNumber(steps),
+                })}
+                key={date}
+                style={styles.dayItem}
+              >
+                <Text numberOfLines={1} style={styles.dayValue}>
+                  {steps > 0 ? compactNumber.format(steps) : '–'}
                 </Text>
-                <View
-                  accessibilityLabel={
-                    isComplete
-                      ? t('Goal completed')
-                      : isToday
-                        ? t('Today in progress')
-                        : t('Goal day not completed')
-                  }
-                  style={[
-                    styles.dayDot,
-                    isComplete && styles.dayDotComplete,
-                    isToday && !isComplete && styles.dayDotToday,
-                  ]}
-                >
-                  <Text
+                <View style={styles.dayTrack}>
+                  <View
                     style={[
-                      styles.dayDotText,
-                      (isComplete || isToday) && styles.dayDotTextActive,
+                      styles.dayFill,
+                      fill >= 1 && styles.dayFillFull,
+                      { height: `${Math.max(fill * 100, steps > 0 ? 6 : 0)}%` },
                     ]}
-                  >
-                    {isComplete ? '✓' : dateValue.getDate()}
-                  </Text>
+                  />
                 </View>
+                <Text numberOfLines={1} style={styles.dayLabel}>
+                  {dayName}
+                </Text>
               </View>
             );
           })}
         </View>
-        <View style={styles.commitmentRow}>
-          <View style={styles.commitmentCopy}>
-            <Text style={styles.commitmentTitle}>
-              {t('How many days do you want to complete your goal this week?')}
-            </Text>
-            <Text style={styles.commitmentDetail}>
-              {t('This changes only your weekly mini goal. Your daily step goal stays the same.')}
-            </Text>
-          </View>
-          <View style={styles.targetPicker}>
-            {WEEKLY_TARGETS.map((days) => (
-              <Pressable
-                accessibilityLabel={t('{count} days per week', { count: days })}
-                accessibilityRole='radio'
-                accessibilityState={{ checked: weeklyTargetDays === days }}
-                key={days}
-                onPress={() => setWeeklyTargetDays(days)}
-                style={[
-                  styles.targetChip,
-                  weeklyTargetDays === days && styles.targetChipActive,
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.targetChipText,
-                    weeklyTargetDays === days && styles.targetChipTextActive,
-                  ]}
-                >
-                  {t('{count} days', { count: days })}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
-          <View style={styles.planImpact}>
-            <View style={styles.planImpactCopy}>
-              <Text style={styles.planImpactEyebrow}>
-                {t('YOUR PLAN')}
-              </Text>
-              <Text style={styles.planImpactTitle}>
-                {t('Estimated form date: {date}', {
-                  date: projectedDateLabel,
-                })}
-              </Text>
-              <Text style={styles.planImpactDetail}>
-                {t('At {days} days per week, {goalDays} 10K-step days take about {calendarDays} calendar days.', {
-                  days: weeklyTargetDays,
-                  goalDays: forecast.goalDaysRemaining,
-                  calendarDays: forecast.calendarDaysRemaining,
-                })}
-              </Text>
-            </View>
-            <View
-              accessibilityLabel={t('{count}-week weekly plan streak', {
-                count: weeklyStreak.current,
-              })}
-              style={styles.weeklyStreakBadge}
-            >
-              <Text style={styles.weeklyStreakIcon}>🔥</Text>
-              <Text style={styles.weeklyStreakValue}>{weeklyStreak.current}</Text>
-              <Text style={styles.weeklyStreakLabel}>{t('weeks')}</Text>
-            </View>
-          </View>
-        </View>
+        <Text style={styles.weekNote}>
+          {t('Today’s steps will count toward YomYom’s form tomorrow.')}
+        </Text>
       </Card>
 
       <SectionHeader
-        title={t('Choose YomYom’s goal form')}
-        subtitle={t('You can change this goal whenever your rhythm changes.')}
+        title={t('YomYom’s forms')}
+        subtitle={t('Average daily steps over the last 7 days')}
       />
-      <View style={styles.stageChoices}>
-        {TARGET_STAGES.map((stageId) => {
-          const stage = mascotStageForId(stageId);
-          const selected = targetStageId === stageId;
+      <Card padding='none' style={styles.stageList}>
+        {MASCOT_STAGES.map((stage, index) => {
           const reached = currentStage.level >= stage.level;
+          const isCurrent = currentStage.id === stage.id;
 
           return (
-            <Pressable
-              accessibilityRole='radio'
-              accessibilityState={{ checked: selected }}
-              key={stageId}
-              onPress={() => setTargetStage(stageId)}
+            <View
+              key={stage.id}
               style={[
-                styles.stageChoice,
-                selected && styles.stageChoiceSelected,
+                styles.stageRow,
+                index > 0 && styles.stageRowDivider,
+                isCurrent && styles.stageRowCurrent,
               ]}
             >
               <View
-                style={[
-                  styles.stageLevel,
-                  (selected || reached) && styles.stageLevelActive,
-                ]}
+                style={[styles.stageLevel, reached && styles.stageLevelReached]}
               >
                 <Text
                   style={[
                     styles.stageLevelText,
-                    (selected || reached) && styles.stageLevelTextActive,
+                    reached && styles.stageLevelTextReached,
                   ]}
                 >
-                  {reached ? '✓' : stage.level}
+                  {reached && !isCurrent ? '✓' : stage.level}
                 </Text>
               </View>
-              <Text style={styles.stageChoiceLabel} numberOfLines={1}>
+              <Text style={styles.stageLabel}>
                 {mascotStageLabel(stage.id)}
               </Text>
-              <Text style={styles.stageChoiceDetail}>
-                {t('{count} steps/day avg', {
-                  count: formatNumber(stage.minAverageDailySteps),
-                })}
+              {isCurrent ? (
+                <View style={styles.nowTag}>
+                  <Text style={styles.nowTagText}>{t('Now')}</Text>
+                </View>
+              ) : null}
+              <Text style={styles.stageSteps}>
+                {stage.minAverageDailySteps === 0
+                  ? t('Start')
+                  : t('{count} steps/day avg', {
+                      count: formatNumber(stage.minAverageDailySteps),
+                    })}
               </Text>
-            </Pressable>
+            </View>
           );
         })}
-      </View>
-
-      <Card variant='tinted' style={styles.reminderCard}>
-        <View style={styles.reminderCopy}>
-          <Text style={styles.reminderTitle}>
-            {notificationsEnabled
-              ? t('Your rhythm reminders are active')
-              : t('Let YomYom remind you gently')}
-          </Text>
-          <Text style={styles.reminderDetail}>
-            {notificationsEnabled
-              ? t('Goal and streak reminders will follow your notification preferences.')
-              : t('Turn on reminders to protect streaks and hear about milestones.')}
-          </Text>
-        </View>
-        <PrimaryButton
-          label={
-            notificationsEnabled
-              ? t('Manage reminders')
-              : t('Turn on reminders')
-          }
-          onPress={() => router.push('/settings/notifications')}
-          size='compact'
-          variant='secondary'
-        />
       </Card>
     </Screen>
   );
@@ -406,153 +237,90 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   headerStreakIcon: { fontSize: 16 },
   headerStreakText: { ...typography.label, color: colors.ink },
   hero: {
-    flexDirection: 'row',
-    alignItems: 'center',
     overflow: 'hidden',
     marginBottom: spacing.md,
   },
   heroVisual: {
-    width: '38%',
-    minWidth: 132,
     position: 'relative',
-    alignSelf: 'stretch',
-    justifyContent: 'center',
+    alignItems: 'center',
     backgroundColor: colors.brandGreenMist,
   },
   mascot: {
     width: '100%',
-    maxWidth: 220,
+    maxWidth: 300,
     borderRadius: 0,
   },
   levelBadge: {
     position: 'absolute',
-    left: spacing.sm,
-    bottom: spacing.sm,
+    left: spacing.md,
+    bottom: spacing.md,
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
     borderRadius: radii.pill,
     backgroundColor: colors.ink,
   },
   levelBadgeText: { ...typography.overline, color: colors.white },
-  heroCopy: { flex: 1, gap: spacing.sm, padding: spacing.lg },
-  heroOverline: { ...typography.overline, color: colors.brandGreenDark },
+  heroCopy: { gap: spacing.sm, padding: spacing.xl },
   heroTitle: { ...typography.h2, color: colors.ink },
-  heroDetail: { ...typography.caption, color: colors.inkMuted },
-  missionCard: {
+  heroDetail: { ...typography.body, color: colors.inkMuted },
+  weekCard: { gap: spacing.lg },
+  weekDays: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    marginTop: spacing.md,
-  },
-  missionIcon: {
-    width: 48,
-    height: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radii.md,
-    backgroundColor: colors.paper,
-  },
-  missionIconText: { ...typography.h2, color: colors.brandGreenDark },
-  missionCopy: { flex: 1 },
-  missionEyebrow: { ...typography.overline, color: colors.brandGreenDark },
-  missionTitle: { ...typography.bodyStrong, color: colors.ink, marginTop: spacing.xs },
-  missionDetail: { ...typography.caption, color: colors.inkMuted, marginTop: spacing.xs },
-  weekCard: { gap: spacing.xl },
-  weekDays: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.xs },
-  dayItem: { flex: 1, alignItems: 'center', gap: spacing.sm },
-  dayLabel: { ...typography.caption, color: colors.inkFaint },
-  dayLabelToday: { color: colors.brandGreenDark, fontWeight: '800' },
-  dayDot: {
-    width: 36,
-    height: 36,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radii.pill,
-    backgroundColor: colors.creamDeep,
-  },
-  dayDotComplete: { backgroundColor: colors.brandGreen },
-  dayDotToday: { backgroundColor: colors.ink },
-  dayDotText: { ...typography.caption, color: colors.inkMuted },
-  dayDotTextActive: { color: colors.white },
-  commitmentRow: {
-    alignItems: 'stretch',
-    gap: spacing.md,
-    paddingTop: spacing.lg,
-    borderTopWidth: 1,
-    borderTopColor: colors.line,
-  },
-  commitmentCopy: { flex: 1 },
-  commitmentTitle: { ...typography.bodyStrong, color: colors.ink },
-  commitmentDetail: { ...typography.caption, color: colors.inkMuted, marginTop: spacing.xs },
-  targetPicker: { flexDirection: 'row', gap: spacing.sm },
-  targetChip: {
-    flex: 1,
-    minHeight: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radii.pill,
-    backgroundColor: colors.creamDeep,
-  },
-  targetChipActive: { backgroundColor: colors.brandGreen },
-  targetChipText: { ...typography.label, color: colors.inkMuted },
-  targetChipTextActive: { color: colors.white },
-  planImpact: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    padding: spacing.md,
-    borderRadius: radii.lg,
-    backgroundColor: colors.brandGreenMist,
-  },
-  planImpactCopy: { flex: 1, gap: spacing.xs },
-  planImpactEyebrow: { ...typography.overline, color: colors.brandGreenDark },
-  planImpactTitle: { ...typography.bodyStrong, color: colors.ink },
-  planImpactDetail: { ...typography.caption, color: colors.inkMuted },
-  weeklyStreakBadge: {
-    minWidth: 70,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.md,
-    borderRadius: radii.lg,
-    backgroundColor: colors.paper,
-  },
-  weeklyStreakIcon: { fontSize: 16 },
-  weeklyStreakValue: { ...typography.h3, color: colors.ink },
-  weeklyStreakLabel: { ...typography.caption, color: colors.inkMuted },
-  stageChoices: { flexDirection: 'row', gap: spacing.sm },
-  stageChoice: {
-    flex: 1,
-    minWidth: 0,
-    alignItems: 'center',
+    justifyContent: 'space-between',
     gap: spacing.xs,
+  },
+  dayItem: { flex: 1, minWidth: 0, alignItems: 'center', gap: spacing.xs },
+  dayValue: { ...typography.caption, color: colors.ink, fontWeight: '700' },
+  dayTrack: {
+    width: '70%',
+    maxWidth: 28,
+    height: 88,
+    justifyContent: 'flex-end',
+    overflow: 'hidden',
+    borderRadius: radii.md,
+    backgroundColor: colors.creamDeep,
+  },
+  dayFill: {
+    width: '100%',
+    borderRadius: radii.md,
+    backgroundColor: colors.brandGreenLight,
+  },
+  dayFillFull: { backgroundColor: colors.brandGreen },
+  dayLabel: { ...typography.caption, color: colors.inkFaint },
+  weekNote: { ...typography.caption, color: colors.inkMuted, textAlign: 'center' },
+  stageList: { overflow: 'hidden' },
+  stageRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
-    paddingHorizontal: spacing.xs,
-    borderWidth: 1,
-    borderColor: colors.line,
-    borderRadius: radii.lg,
-    backgroundColor: colors.paper,
   },
-  stageChoiceSelected: {
-    borderWidth: 2,
-    borderColor: colors.brandGreen,
-    backgroundColor: colors.brandGreenMist,
-  },
+  stageRowDivider: { borderTopWidth: 1, borderTopColor: colors.line },
+  stageRowCurrent: { backgroundColor: colors.brandGreenMist },
   stageLevel: {
-    width: 34,
-    height: 34,
+    width: 32,
+    height: 32,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: radii.pill,
     backgroundColor: colors.creamDeep,
   },
-  stageLevelActive: { backgroundColor: colors.brandGreen },
+  stageLevelReached: { backgroundColor: colors.brandGreen },
   stageLevelText: { ...typography.caption, color: colors.inkMuted },
-  stageLevelTextActive: { color: colors.white },
-  stageChoiceLabel: { ...typography.caption, color: colors.ink, textAlign: 'center' },
-  stageChoiceDetail: { fontSize: 10, lineHeight: 13, color: colors.inkFaint, textAlign: 'center' },
-  reminderCard: { gap: spacing.lg, marginTop: spacing.xxl },
-  reminderCopy: { gap: spacing.xs },
-  reminderTitle: { ...typography.h3, color: colors.ink },
-  reminderDetail: { ...typography.body, color: colors.inkMuted },
+  stageLevelTextReached: { color: colors.white },
+  stageLabel: { ...typography.bodyStrong, color: colors.ink, flexShrink: 1 },
+  nowTag: {
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 2,
+    borderRadius: radii.pill,
+    backgroundColor: colors.sun,
+  },
+  nowTagText: { ...typography.overline, color: colors.ink },
+  stageSteps: {
+    ...typography.caption,
+    color: colors.inkMuted,
+    marginLeft: 'auto',
+    textAlign: 'right',
+  },
 });
